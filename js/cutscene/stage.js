@@ -77,7 +77,7 @@ export function createCutscene({ renderer, isMuted, onCaption, onPrompt, onDone 
     camera.lookAt(cam.look[0], cam.look[1], cam.look[2]);
 
     room.tick(snap.t);
-    digital.tick(snap.t, camera, snap.bubbles);
+    digital.tick(snap.t, camera, snap.bubbles, snap.virus);
 
     const live = new Set(snap.bubbles.map((b) => b.id));
     for (const [id, sprite] of bubbleCache) {
@@ -105,8 +105,9 @@ export function createCutscene({ renderer, isMuted, onCaption, onPrompt, onDone 
     },
     update(dt) {
       if (!playing) return null;
-      score.update();
       const snap = sequencer.update(dt);
+      score.sync(snap.cues);
+      score.update();
       apply(snap);
       return snap;
     },
@@ -395,20 +396,44 @@ function buildDigital() {
   const eyeL = oEye(-0.16);
   const eyeR = oEye(0.16);
   virus.add(eyeL, eyeR);
+  frownLid(eyeL, -1);
+  frownLid(eyeR, 1);
   virus.position.set(0, 14, -1);
   group.add(virus);
+  const trackedEyes = [eyeL, eyeR];
   const virusFallback = [core, ...spikes, eyeL, eyeR];
   loadModel("virus").then((gltf) => {
     const model = cloneModel(gltf);
     model.name = "virus-model";
     model.scale.setScalar(1.7);
     virus.add(model);
+    model.traverse((obj) => {
+      if (obj.name === "Eye_L" || obj.name === "Eye_R") {
+        if (obj.material) obj.material = obj.material.clone();
+        frownLid(obj, obj.name === "Eye_L" ? -1 : 1);
+        trackedEyes.push(obj);
+      }
+    });
     for (const piece of virusFallback) piece.visible = false;
     modelStatus.virus = "ready";
   }).catch((err) => {
     modelStatus.virus = "fallback";
     console.warn("Virus model unavailable, using the procedural virus.", err);
   });
+
+  const cracks = new THREE.Group();
+  const crackMat = new THREE.LineBasicMaterial({ color: 0x7dff6a });
+  for (let i = 0; i < 8; i++) {
+    const angle = (i / 8) * Math.PI * 2;
+    const geo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(Math.cos(angle) * 4.2, (i % 2 ? -0.15 : 0.1), Math.sin(angle) * 3.2),
+    ]);
+    cracks.add(new THREE.Line(geo, crackMat));
+  }
+  cracks.position.set(0, 9.15, -1);
+  cracks.scale.setScalar(0.02);
+  group.add(cracks);
 
   const placed = [];
   for (const spec of [
@@ -439,7 +464,28 @@ function buildDigital() {
   }
 
   let lastT = 0;
-  function tick(t, cam, bubbles = []) {
+
+  function poseVirus(t, mood) {
+    const rest = mood?.rest || [0, 14, -1];
+    const seen = mood?.seen || [0, 5.4, -1];
+    const shown = mood && mood.id !== "hidden";
+    const drop = shown ? (mood.id === "ominous" ? mood.u * mood.u * (3 - 2 * mood.u) : 1) : 0;
+    const shake = shown ? (mood.shake || 0) : 0;
+    virus.position.set(
+      rest[0] + (seen[0] - rest[0]) * drop + (Math.random() - 0.5) * shake,
+      rest[1] + (seen[1] - rest[1]) * drop + (Math.random() - 0.5) * shake * 0.55,
+      rest[2] + (seen[2] - rest[2]) * drop,
+    );
+    virus.rotation.y = shown ? Math.sin(t * 0.55) * (mood.spin || 0) : 0;
+    const beat = shown ? Math.sin(t * (mood.id === "angry" ? 24 : 2.2)) : 0;
+    virus.scale.setScalar(1 + beat * (mood?.scalePulse || 0));
+    const spread = shown ? (mood.id === "ominous" ? mood.u : 1) * (mood.cracks || 0) : 0;
+    cracks.scale.setScalar(0.02 + spread);
+    const eye = mood?.eye || { intensity: 0, pulse: 0, squash: 1, lids: false, flicker: false };
+    for (const mesh of trackedEyes) styleEye(mesh, eye, t);
+  }
+
+  function tick(t, cam, bubbles = [], mood = null) {
     const dt = Math.max(0, Math.min(0.05, t - (lastT ?? t)));
     lastT = t;
     void dt;
@@ -449,18 +495,7 @@ function buildDigital() {
     const open = panic ? Math.min(3.2, (t - 17) * 1.6) : 0;
     ceilL.position.x = -3.2 - open;
     ceilR.position.x = 3.2 + open;
-    if (panic) {
-      const drop = Math.min(1, (t - 17) / 1.4);
-      virus.position.y = 14 - drop * 8.5;
-      virus.position.x = Math.sin(t * 3) * 0.35;
-      core.rotation.y += 0.04;
-      spikes.forEach((spike, i) => {
-        const pulse = 1 + Math.sin(t * 7 + i) * 0.06;
-        spike.scale.setScalar(pulse);
-      });
-    } else {
-      virus.position.y = 14;
-    }
+    poseVirus(t, mood);
 
     for (const actor of actors) {
       const home = actor.spec.home;
@@ -524,6 +559,36 @@ function buildDigital() {
       return virus.position.clone();
     },
   };
+}
+
+function frownLid(eye, side) {
+  const lid = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.3, 0.12),
+    new THREE.MeshBasicMaterial({ color: 0x000000, depthWrite: true, depthTest: true }),
+  );
+  lid.position.set(side * 0.02, 0.055, 0.1);
+  lid.rotation.z = side < 0 ? -0.7 : 0.7;
+  lid.visible = false;
+  lid.renderOrder = 3;
+  eye.add(lid);
+  eye.userData.lid = lid;
+}
+
+function styleEye(eye, eyeState, t) {
+  const pulse = eyeState.pulse ? 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.2)) : 1;
+  const flicker = eyeState.flicker && Math.sin(t * 51 + eye.position.x * 8) > 0.62 ? 0.4 : 1;
+  const level = Math.max(0, (eyeState.intensity || 0) * pulse * flicker);
+  const mat = eye.material;
+  if (mat?.emissive) {
+    if (!mat.userData.baseEmissive) mat.userData.baseEmissive = mat.emissive.clone();
+    mat.emissive.copy(mat.userData.baseEmissive);
+    mat.emissiveIntensity = Math.max(0.02, level);
+  } else if (mat?.color) {
+    const glow = Math.max(0.12, Math.min(1, level));
+    mat.color.setRGB(0.55 * glow, glow, 0.45 * glow);
+  }
+  eye.scale.y = eyeState.squash ?? 1;
+  if (eye.userData.lid) eye.userData.lid.visible = !!eyeState.lids;
 }
 
 function makeBubble() {

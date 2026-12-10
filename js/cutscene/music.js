@@ -14,6 +14,7 @@ export function createScore(pattern, { isMuted }) {
   let playing = false;
   let origin = 0;
   const armed = new Set();
+  let drone = null;
 
   function context() {
     if (ctx) return ctx;
@@ -94,7 +95,40 @@ export function createScore(pattern, { isMuted }) {
     }
   }
 
+  function sync(cues) {
+    const rumble = (cues || []).find((cue) => cue.id === "rumble");
+    const c = context();
+    if (!c || !master) return;
+    if (rumble && !drone) {
+      const osc = c.createOscillator();
+      osc.type = rumble.wave || "sawtooth";
+      osc.frequency.value = midiHz(rumble.midi || 34);
+      const filter = c.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 160;
+      const gain = c.createGain();
+      gain.gain.value = 0.0001;
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(master);
+      osc.start();
+      const lfo = c.createOscillator();
+      lfo.frequency.value = 3.5;
+      const lfoGain = c.createGain();
+      lfoGain.gain.value = 6;
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      lfo.start();
+      drone = { gain, peak: rumble.gain || 0.05 };
+    }
+    if (drone) {
+      const target = rumble && !isMuted() ? drone.peak : 0.0001;
+      drone.gain.gain.setTargetAtTime(target, c.currentTime, 0.25);
+    }
+  }
+
   return {
+    sync,
     start() {
       const c = context();
       if (!c) return;
