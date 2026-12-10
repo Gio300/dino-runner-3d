@@ -13,7 +13,6 @@ Everything is procedural, so any model can be regenerated or tweaked by editing 
 | `quantize_previews.py` | shrinks previews to 256-color PNG for git |
 | `inspect_glb.py` | prints materials / nodes / attributes / animations of a .glb |
 | `glb_to_gltf.py` | makes the text-only embedded `.gltf` twin of a `.glb` |
-| `decode_b64.sh` | decodes `assets/_b64/**/*.b64` into the real binary files |
 | `regen.sh` | runs all of the above |
 
 ```bash
