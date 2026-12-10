@@ -1,0 +1,75 @@
+import * as THREE from "three";
+import { DINO_DEPTH, PIXEL } from "./config.js";
+import { DINO_FRAMES } from "./sprites.js";
+import { MAT, buildParts, cellsFromFrame } from "./voxels.js";
+
+const FRAME_NAMES = ["idle", "jump", "runA", "runB", "duckA", "duckB", "crash"];
+
+/**
+ * Extruded Chrome T-rex. Origin is the tail-side foot corner;
+ * the sprite faces +Z so an angled camera sees the pixel profile.
+ */
+export function createDino() {
+  const built = {};
+  for (const name of FRAME_NAMES) {
+    const cells = cellsFromFrame(DINO_FRAMES[name], DINO_DEPTH);
+    built[name] = buildParts(cells, PIXEL, { centerZ: true, floorY: true });
+  }
+
+  const group = new THREE.Group();
+  group.name = "dino";
+  const body = new THREE.Mesh(built.runA.body, MAT.dino);
+  const eyes = new THREE.Mesh(built.runA.eyes || new THREE.BufferGeometry(), MAT.eye);
+  body.raycast = () => {};
+  eyes.raycast = () => {};
+  group.add(body, eyes);
+
+  let current = "runA";
+
+  function setFrame(name) {
+    if (!built[name] || name === current) return;
+    current = name;
+    body.geometry = built[name].body;
+    if (built[name].eyes) {
+      eyes.geometry = built[name].eyes;
+      eyes.visible = true;
+    } else {
+      eyes.visible = false;
+    }
+  }
+
+  return {
+    group,
+    setFrame,
+    get frame() {
+      return current;
+    },
+    /** Local AABB of the current pose, slightly inset so near-misses feel fair. */
+    hitbox() {
+      const a = built[current].aabb;
+      const insetX = 0.12;
+      const insetY = 0.06;
+      const z = Math.min(0.34, (a[5] - a[2]) * 0.55);
+      return {
+        minX: a[0] + insetX,
+        minY: a[1],
+        minZ: -z,
+        maxX: a[3] - insetX * 0.4,
+        maxY: a[4] - insetY,
+        maxZ: z,
+      };
+    },
+  };
+}
+
+export function dinoBox(dino, x, y) {
+  const h = dino.hitbox();
+  return {
+    minX: x + h.minX,
+    maxX: x + h.maxX,
+    minY: y + h.minY,
+    maxY: y + h.maxY,
+    minZ: h.minZ,
+    maxZ: h.maxZ,
+  };
+}
