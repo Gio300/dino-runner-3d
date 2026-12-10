@@ -25,7 +25,7 @@ function cellKey(x, y, z) {
  * Grid editor. Cells are the saved world; Play hands them to the runner.
  * Props stay one-per-cell so the format is easy to extend.
  */
-export function createBuild({ scene, canvas, audio, onToast, onChange }) {
+export function createBuild({ scene, canvas, audio, onToast, onChange, getPose }) {
   const root = new THREE.Group();
   root.name = "editor";
   root.visible = false;
@@ -307,6 +307,18 @@ export function createBuild({ scene, canvas, audio, onToast, onChange }) {
     focusX = THREE.MathUtils.clamp(focusX + dir * 4, 6, TRACK_LENGTH - 6);
   }
 
+  /** Grid cell in front of the dino, along its heading, at the editor focus distance. */
+  function cellAheadOfDino() {
+    const pose = getPose?.() || { x: 0, z: 0, yaw: 0 };
+    const along = Math.max(CELL, focusX);
+    const wx = pose.x + Math.cos(pose.yaw) * along;
+    const wz = pose.z + Math.sin(pose.yaw) * along;
+    return {
+      x: Math.max(0, Math.min(TRACK_CELLS_X - 1, Math.floor(wx / CELL))),
+      z: Math.max(Z_MIN, Math.min(Z_MAX, Math.round(wz / CELL))),
+    };
+  }
+
   function setActive(on) {
     active = on;
     root.visible = on;
@@ -323,20 +335,14 @@ export function createBuild({ scene, canvas, audio, onToast, onChange }) {
     save,
     snapshot,
     placeHere() {
-      const spot = hover || {
-        x: Math.max(0, Math.min(TRACK_CELLS_X - 1, Math.floor(focusX / CELL))),
-        z: 0,
-      };
+      const spot = hover || cellAheadOfDino();
       hover = spot;
       updateGhost();
       const type = tool === "erase" ? "cactus" : tool;
       addCell({ x: spot.x, y: level, z: spot.z, t: type });
     },
     eraseHere() {
-      const spot = hover || {
-        x: Math.max(0, Math.min(TRACK_CELLS_X - 1, Math.floor(focusX / CELL))),
-        z: 0,
-      };
+      const spot = hover || cellAheadOfDino();
       hover = spot;
       updateGhost();
       removeAt(spot.x, level, spot.z);
