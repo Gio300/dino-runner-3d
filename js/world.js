@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createSkyThreat } from "./sky/asteroid.js";
 import { MAT } from "./voxels.js";
 
 const gridVertex = /* glsl */ `
@@ -49,6 +50,9 @@ function makeRing() {
  * Scenery is world-locked and wraps around the runner so the stage never ends.
  */
 export function createWorld(scene) {
+  const threat = createSkyThreat();
+  scene.add(threat.group);
+
   const root = new THREE.Group();
   root.name = "stage";
   scene.add(root);
@@ -183,6 +187,7 @@ export function createWorld(scene) {
         }
       }
       dust.geometry.attributes.position.needsUpdate = true;
+      threat.follow(dino.x, z, dino.distance || 0, dt, dino.showThreat !== false, dino.yaw || 0);
     },
   };
 }

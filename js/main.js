@@ -114,8 +114,9 @@ try {
     },
     onCaption(text, phase) {
       $("cutscene-caption").textContent = text || "";
-      $("cutscene").classList.toggle("glitching", phase === "virus" || phase === "asteroid");
-      $("glitch-overlay").classList.toggle("on", phase === "virus" || phase === "asteroid");
+      const glitch = phase === "anger" || phase === "asteroid";
+      $("cutscene").classList.toggle("glitching", glitch);
+      $("glitch-overlay").classList.toggle("on", glitch);
     },
     onPrompt(text) {
       $("tutorial-prompt").textContent = text || "";
@@ -254,8 +255,14 @@ try {
       pulse(true);
       const playing = document.body.dataset.mode !== "build";
       if (dir === "down") game.setDuck(true);
-      if (playing && dir === "left") game.setSteer(-1, true);
-      if (playing && dir === "right") game.setSteer(1, true);
+      if (playing && dir === "left") {
+        game.queueTurn(1);
+        game.setSteer(-1, true);
+      }
+      if (playing && dir === "right") {
+        game.queueTurn(-1);
+        game.setSteer(1, true);
+      }
       timer = setInterval(() => pulse(false), 150);
     };
     const end = () => {

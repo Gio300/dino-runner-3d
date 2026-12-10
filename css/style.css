@@ -763,8 +763,8 @@ body.desktop .bar.top { padding-left: 150px; }
   pointer-events: none;
   opacity: 0;
   background:
-    repeating-linear-gradient(0deg, transparent 0 2px, rgba(80, 255, 120, 0.2) 2px 3px),
-    linear-gradient(90deg, rgba(40, 255, 90, 0.2), transparent 42%, rgba(180, 255, 80, 0.14));
+    repeating-linear-gradient(0deg, transparent 0 2px, rgba(255, 70, 40, 0.2) 2px 3px),
+    linear-gradient(90deg, rgba(255, 40, 24, 0.22), transparent 42%, rgba(255, 140, 40, 0.14));
   mix-blend-mode: screen;
 }
 

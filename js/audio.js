@@ -4,6 +4,8 @@ import { loadMute, saveMute } from "./storage.js";
 export function createAudio() {
   let ctx = null;
   let muted = loadMute();
+  let unlocked = false;
+  let rumble = null;
 
   function context() {
     if (!ctx) {
@@ -33,7 +35,38 @@ export function createAudio() {
 
   return {
     unlock() {
+      unlocked = true;
       context();
+    },
+    /** Quiet drone while the distant asteroid hangs in the sky. */
+    setThreat(on) {
+      if (!unlocked) return;
+      const c = context();
+      if (!c) return;
+      if (!rumble) {
+        const osc = c.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.value = 36;
+        const filter = c.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 95;
+        const gain = c.createGain();
+        gain.gain.value = 0.0001;
+        const lfo = c.createOscillator();
+        lfo.frequency.value = 0.17;
+        const lfoGain = c.createGain();
+        lfoGain.gain.value = 3;
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(c.destination);
+        osc.start();
+        lfo.start();
+        rumble = gain;
+      }
+      const target = on && !muted ? 0.028 : 0.0001;
+      rumble.gain.setTargetAtTime(target, c.currentTime, 0.45);
     },
     jump() {
       tone(280, 0.07, "square", 0.045);

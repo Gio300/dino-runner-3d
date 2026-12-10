@@ -4,8 +4,8 @@ import {
   LEVEL_H,
   PHYSICS,
   PTERO_ALTITUDE,
-  STEER,
   TRACK_LENGTH,
+  TURN,
 } from "./config.js";
 import { dinoObb } from "./dino.js";
 import { makeProp, tickProp } from "./props.js";
@@ -111,9 +111,27 @@ function entryObbs(entry) {
   });
 }
 
+const CARDINAL = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+];
+
+function facingFromYaw(yaw) {
+  const n = Math.round(yaw / (Math.PI / 2));
+  return ((n % 4) + 4) % 4;
+}
+
+function smoothstep(u) {
+  const x = Math.min(1, Math.max(0, u));
+  return x * x * (3 - 2 * x);
+}
+
 /**
- * Endless running and saved tracks. The dino moves along its heading (yaw 0 is +X).
- * Obstacles live in world space; collision does not use lane indices.
+ * Endless running and saved tracks. The dino runs on a cardinal heading
+ * (yaw 0 is +X) and turns in crisp 90 degree steps. Obstacles live in world
+ * space; collision does not use lane indices.
  */
 export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
   const root = new THREE.Group();
@@ -126,7 +144,15 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
     y: 0,
     z: 0,
     yaw: 0,
+    heading: 0,
+    facing: 0,
     yawRate: 0,
+    turnFrom: 0,
+    turnTo: 0,
+    turnAge: TURN.dur,
+    turnDur: TURN.dur,
+    turnPending: 0,
+    steerHeld: 0,
     speed: PHYSICS.baseSpeed,
     distance: 0,
     score: 0,
@@ -174,10 +200,67 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
     return entry;
   }
 
-  function basis(yaw = state.yaw) {
-    const fx = Math.cos(yaw);
-    const fz = Math.sin(yaw);
+  function basis(facing = state.facing) {
+    const [fx, fz] = CARDINAL[((facing % 4) + 4) % 4];
     return { fx, fz, lx: -fz, lz: fx };
+  }
+
+  function snapFacing(yaw) {
+    state.facing = facingFromYaw(yaw);
+    state.heading = state.facing * (Math.PI / 2);
+    state.yaw = state.heading;
+    state.turnFrom = state.heading;
+    state.turnTo = state.heading;
+    state.turnAge = TURN.dur;
+    state.turnDur = TURN.dur;
+    state.yawRate = 0;
+  }
+
+  function beginTurn(dir) {
+    const d = dir > 0 ? 1 : -1;
+    state.turnFrom = state.yaw;
+    state.facing = (state.facing + d + 4) % 4;
+    state.turnTo = state.turnFrom + d * (Math.PI / 2);
+    state.heading = state.facing * (Math.PI / 2);
+    state.turnAge = 0;
+    state.turnDur = TURN.dur;
+    state.turnPending = 0;
+    state.yawRate = d * (Math.PI / 2) / TURN.dur;
+  }
+
+  function requestTurn(dir) {
+    if (!dir) return;
+    const d = dir > 0 ? 1 : -1;
+    if (state.turnAge < state.turnDur) state.turnPending = d;
+    else beginTurn(d);
+  }
+
+  function updateTurn(dt) {
+    if (state.headingLock) {
+      state.turnPending = 0;
+      if (state.turnAge < state.turnDur) snapFacing(state.heading);
+      return;
+    }
+    const held = typeof input.steer === "function" ? input.steer() : 0;
+    const heldDir = held > 0.2 ? 1 : held < -0.2 ? -1 : 0;
+    const queued = typeof input.consumeTurn === "function" ? input.consumeTurn() : 0;
+    if (queued) requestTurn(queued);
+    state.steerHeld = heldDir;
+
+    if (state.turnAge < state.turnDur) {
+      state.turnAge += dt;
+      const u = smoothstep(Math.min(1, state.turnAge / state.turnDur));
+      state.yaw = state.turnFrom + (state.turnTo - state.turnFrom) * u;
+      if (state.turnAge >= state.turnDur) {
+        const next = state.turnPending || heldDir;
+        state.turnPending = 0;
+        snapFacing(state.heading);
+        if (next) beginTurn(next);
+      }
+    } else {
+      state.yaw = state.heading;
+      state.yawRate = 0;
+    }
   }
 
   function relTo(x, z) {
@@ -212,7 +295,7 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
       y,
       state.z + fz * ahead + lz * lateral,
     );
-    if (entry) entry.mesh.rotation.y = state.yaw;
+    if (entry) entry.mesh.rotation.y = state.heading;
     return entry;
   }
 
@@ -248,8 +331,9 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
     state.x = x;
     state.y = 0;
     state.z = z;
-    state.yaw = yaw;
-    state.yawRate = 0;
+    snapFacing(yaw);
+    state.turnPending = 0;
+    state.steerHeld = 0;
     state.vy = 0;
     state.distance = 0;
     state.score = 0;
@@ -358,14 +442,7 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
       state.speed = Math.min(PHYSICS.maxSpeed, state.speed + PHYSICS.accel * dt);
     }
 
-    if (state.headingLock) {
-      state.yawRate = 0;
-    } else {
-      const steer = typeof input.steer === "function" ? input.steer() : 0;
-      const targetRate = THREE.MathUtils.clamp(steer, -1, 1) * STEER.maxRate;
-      state.yawRate += (targetRate - state.yawRate) * (1 - Math.exp(-STEER.ease * dt));
-      state.yaw += state.yawRate * dt;
-    }
+    updateTurn(dt);
 
     if (input.consumeJump()) state.buffer = PHYSICS.jumpBuffer;
     else state.buffer = Math.max(0, state.buffer - dt);
@@ -454,7 +531,7 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
     if (state.onGround) state.coyote = PHYSICS.coyote;
     else state.coyote -= dt;
 
-    const { fx, fz } = basis();
+    const [fx, fz] = CARDINAL[state.facing];
     state.x += fx * state.speed * dt;
     state.z += fz * state.speed * dt;
     state.distance += state.speed * dt;
@@ -528,7 +605,7 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
     },
     lockHeading(on) {
       state.headingLock = !!on;
-      if (on) state.yawRate = 0;
+      if (on) snapFacing(state.heading);
     },
     setSpawning(on) {
       state.spawning = !!on;
