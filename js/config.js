@@ -37,10 +37,9 @@ export const PHYSICS = {
   intro: 0.85,
 };
 
-/** Held left/right yaws the heading. Ease is how fast the turn rate catches the stick. */
-export const STEER = {
-  maxRate: 2.35,
-  ease: 9,
+/** One tap or swipe yaws onto the next cardinal. The move itself stays axis-aligned. */
+export const TURN = {
+  dur: 0.2,
 };
 
 /** Extra margin, in world units, around each cactus silhouette box. */
@@ -51,8 +50,8 @@ export const CAMERA = {
   /** Offset from the dino anchor. Angled so the run reads left-to-right with depth. */
   play: { x: -7.0, y: 5.7, z: 11.4, lookX: 4.4, lookY: 1.15, lookZ: -0.7 },
   menu: { x: -6.4, y: 4.3, z: 9.8, lookX: 0.6, lookY: 1.3, lookZ: 0 },
-  /** How quickly the follow yaw catches the dino's heading. */
-  follow: 12,
+  /** How quickly the follow yaw settles behind a new cardinal heading. */
+  follow: 18,
   /** Drag orbit. Offsets ease back 1.5s after the heading changes and the pointer is idle. */
   manual: {
     yawSpeed: 0.0055,

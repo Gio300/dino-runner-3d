@@ -2,27 +2,19 @@ import * as THREE from "three";
 import { applyScreenTexture, cloneModel, loadModel, modelStatus } from "../assets.js";
 import { createDino } from "../dino.js";
 import { makeProp } from "../props.js";
+import { createSkyThreat } from "../sky/asteroid.js";
+import { DINO_FRAMES } from "../sprites.js";
 import { introStory } from "../story/intro.js";
 import { createSequencer, createTutorial, snapshotAt } from "../story/sequencer.js";
 import { createScore } from "./music.js";
-
-const REX = [
-  "..######",
-  "..#######",
-  "..##..###",
-  "######..",
-  ".####...",
-  "..##.#..",
-  "..#..#..",
-];
 
 /**
  * Three.js adapter. It only displays snapshots from the sequencer.
  */
 export function createCutscene({ renderer, isMuted, onCaption, onPrompt, onDone }) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x14110e);
-  scene.fog = new THREE.FogExp2(0x14110e, 0.08);
+  scene.background = new THREE.Color(0x100e0c);
+  scene.fog = new THREE.FogExp2(0x100e0c, 0.045);
   const camera = new THREE.PerspectiveCamera(48, 1, 0.05, 200);
 
   const room = buildRoom();
@@ -65,12 +57,12 @@ export function createCutscene({ renderer, isMuted, onCaption, onPrompt, onDone 
   }
 
   function apply(snap) {
-    const digitalOn = snap.t >= 12.6;
+    const digitalOn = snap.t >= introStory.beats.enter;
     room.group.visible = !digitalOn;
     digital.group.visible = digitalOn;
-    scene.background.set(digitalOn ? 0x000000 : 0x14110e);
+    scene.background.set(digitalOn ? 0x000000 : 0x100e0c);
     scene.fog.color.copy(scene.background);
-    scene.fog.density = digitalOn ? 0.028 : 0.08;
+    scene.fog.density = digitalOn ? 0.012 : 0.045;
 
     const cam = snap.camera;
     camera.position.set(cam.pos[0], cam.pos[1], cam.pos[2]);
@@ -106,6 +98,7 @@ export function createCutscene({ renderer, isMuted, onCaption, onPrompt, onDone 
     update(dt) {
       if (!playing) return null;
       const snap = sequencer.update(dt);
+      score.setBed(snap.bed);
       score.sync(snap.cues);
       score.update();
       apply(snap);
@@ -153,11 +146,11 @@ export function createCutscene({ renderer, isMuted, onCaption, onPrompt, onDone 
 function buildRoom() {
   const group = new THREE.Group();
   group.name = "intro-room";
-  group.add(new THREE.AmbientLight(0xffe2c4, 0.45));
-  const fill = new THREE.DirectionalLight(0xfff0dd, 0.9);
+  group.add(new THREE.AmbientLight(0xffe2c4, 0.16));
+  const fill = new THREE.DirectionalLight(0xfff0dd, 0.28);
   fill.position.set(3.2, 4.5, 2.4);
   group.add(fill);
-  const lamp = new THREE.PointLight(0xffc48a, 6, 9, 2);
+  const lamp = new THREE.PointLight(0xffc48a, 2.2, 7, 2);
   lamp.position.set(-1.4, 2.3, 1.2);
   group.add(lamp);
   const screenLight = new THREE.PointLight(0xd7e4ff, 4, 4, 2);
@@ -166,7 +159,7 @@ function buildRoom() {
 
   const wall = new THREE.Mesh(
     new THREE.PlaneGeometry(14, 8),
-    new THREE.MeshLambertMaterial({ color: 0x2a241e }),
+    new THREE.MeshLambertMaterial({ color: 0x1c1814 }),
   );
   wall.position.set(0, 2.2, -1.6);
   group.add(wall);
@@ -209,12 +202,14 @@ function buildRoom() {
   fallback.add(neck);
 
   const crt = document.createElement("canvas");
-  crt.width = 320;
-  crt.height = 200;
+  crt.width = 960;
+  crt.height = 540;
   const crtCtx = crt.getContext("2d");
   const crtTex = new THREE.CanvasTexture(crt);
   crtTex.colorSpace = THREE.SRGBColorSpace;
   crtTex.magFilter = THREE.NearestFilter;
+  crtTex.minFilter = THREE.NearestFilter;
+  crtTex.generateMipmaps = false;
   const screen = new THREE.Mesh(
     new THREE.PlaneGeometry(0.96, 0.7),
     new THREE.MeshBasicMaterial({ map: crtTex }),
@@ -284,23 +279,7 @@ function buildRoom() {
   });
 
   function drawCrt(t) {
-    const ctx = crtCtx;
-    ctx.fillStyle = "#071018";
-    ctx.fillRect(0, 0, 320, 200);
-    ctx.fillStyle = "#d5dde6";
-    const herd = 3;
-    for (let i = 0; i < herd; i++) {
-      const x0 = ((t * 46 + i * 110) % 380) - 40;
-      const y0 = 78 + i * 8;
-      for (let row = 0; row < REX.length; row++) {
-        const bits = REX[row];
-        for (let col = 0; col < bits.length; col++) {
-          if (bits[col] === "#") ctx.fillRect(x0 + col * 4, y0 + row * 4, 4, 4);
-        }
-      }
-    }
-    ctx.fillStyle = "rgba(0,0,0,0.28)";
-    for (let y = 0; y < 200; y += 3) ctx.fillRect(0, y, 320, 1);
+    paintChromeRun(crtCtx, t);
     crtTex.needsUpdate = true;
   }
 
@@ -371,9 +350,9 @@ function buildDigital() {
   });
 
   const virus = new THREE.Group();
-  const bodyGreen = new THREE.MeshBasicMaterial({ color: 0x1fbf55 });
-  const glowGreen = new THREE.MeshBasicMaterial({ color: 0xb6ff5a });
-  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46, 0), bodyGreen);
+  const bodyMat = new THREE.MeshBasicMaterial({ color: 0x1fbf55 });
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0xb6ff5a });
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46, 0), bodyMat);
   virus.add(core);
   const spikeDirs = [
     [1, 0.15, 0.1], [-1, 0.1, 0.15], [0.15, 1, 0.05], [0.05, -1, 0.15],
@@ -382,37 +361,41 @@ function buildDigital() {
   ];
   const spikes = spikeDirs.map((d) => {
     const dir = new THREE.Vector3(d[0], d[1], d[2]).normalize();
-    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.62, 5), bodyGreen);
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.62, 5), bodyMat);
     spike.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
     spike.position.copy(dir).multiplyScalar(0.58);
     virus.add(spike);
     return spike;
   });
   function oEye(x) {
-    const eye = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.04, 8, 18), glowGreen);
+    const eye = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.04, 8, 18), glowMat);
     eye.position.set(x, 0.1, 0.42);
+    eye.name = x < 0 ? "Eye_R" : "Eye_L";
     return eye;
   }
-  const eyeL = oEye(-0.16);
-  const eyeR = oEye(0.16);
+  const eyeL = oEye(0.16);
+  const eyeR = oEye(-0.16);
   virus.add(eyeL, eyeR);
-  frownLid(eyeL, -1);
-  frownLid(eyeR, 1);
-  virus.position.set(0, 14, -1);
+  virus.position.set(0, 14, -8);
   group.add(virus);
   const trackedEyes = [eyeL, eyeR];
+  const tintTargets = [];
+  watchTint(core, "body", tintTargets);
+  for (const spike of spikes) watchTint(spike, "body", tintTargets);
+  watchTint(eyeL, "eye", tintTargets);
+  watchTint(eyeR, "eye", tintTargets);
   const virusFallback = [core, ...spikes, eyeL, eyeR];
   loadModel("virus").then((gltf) => {
     const model = cloneModel(gltf);
     model.name = "virus-model";
-    model.scale.setScalar(1.7);
+    model.scale.setScalar(2.5);
     virus.add(model);
     model.traverse((obj) => {
-      if (obj.name === "Eye_L" || obj.name === "Eye_R") {
-        if (obj.material) obj.material = obj.material.clone();
-        frownLid(obj, obj.name === "Eye_L" ? -1 : 1);
-        trackedEyes.push(obj);
-      }
+      if (!obj.isMesh) return;
+      const eye = obj.name === "Eye_L" || obj.name === "Eye_R";
+      if (obj.material) obj.material = obj.material.clone();
+      watchTint(obj, eye ? "eye" : "body", tintTargets);
+      if (eye) trackedEyes.push(obj);
     });
     for (const piece of virusFallback) piece.visible = false;
     modelStatus.virus = "ready";
@@ -431,7 +414,7 @@ function buildDigital() {
     ]);
     cracks.add(new THREE.Line(geo, crackMat));
   }
-  cracks.position.set(0, 9.15, -1);
+  cracks.position.set(0, 13.4, -8);
   cracks.scale.setScalar(0.02);
   group.add(cracks);
 
@@ -450,12 +433,8 @@ function buildDigital() {
     placed.push(mesh);
   }
 
-  const asteroid = new THREE.Mesh(
-    new THREE.DodecahedronGeometry(2.2, 0),
-    new THREE.MeshLambertMaterial({ color: 0x6a5a55 }),
-  );
-  asteroid.visible = false;
-  group.add(asteroid);
+  const sky = createSkyThreat({ vivid: true });
+  group.add(sky.group);
 
   function actorPoint(id) {
     const actor = actors.find((a) => a.spec.id === id);
@@ -480,73 +459,81 @@ function buildDigital() {
     const beat = shown ? Math.sin(t * (mood.id === "angry" ? 24 : 2.2)) : 0;
     virus.scale.setScalar(1 + beat * (mood?.scalePulse || 0));
     const spread = shown ? (mood.id === "ominous" ? mood.u : 1) * (mood.cracks || 0) : 0;
-    cracks.scale.setScalar(0.02 + spread);
-    const eye = mood?.eye || { intensity: 0, pulse: 0, squash: 1, lids: false, flicker: false };
-    for (const mesh of trackedEyes) styleEye(mesh, eye, t);
+    cracks.scale.setScalar(0.02 + spread * 1.4);
+    cracks.position.set(virus.position.x, virus.position.y + 1.2, virus.position.z);
+    const eye = mood?.eye || { intensity: 0, pulse: 0, squash: 1, slant: 0, flicker: false };
+    paintVirus(tintTargets, mood?.tint, eye, t, virusLight, crackMat);
+    for (const mesh of trackedEyes) morphEye(mesh, eye.squash ?? 1, eye.slant || 0);
   }
 
   function tick(t, cam, bubbles = [], mood = null) {
-    const dt = Math.max(0, Math.min(0.05, t - (lastT ?? t)));
+    const dt = Math.max(0, Math.min(0.05, t - (lastT || 0)));
     lastT = t;
-    void dt;
-    const panic = t >= 17;
-    const running = t >= 23.2;
-    virusLight.intensity = panic ? 18 : 0;
-    const open = panic ? Math.min(3.2, (t - 17) * 1.6) : 0;
+    const beats = introStory.beats;
+    const hangout = t >= beats.hangout && t < beats.panic;
+    const panic = t >= beats.panic && t < beats.run;
+    const running = t >= beats.run;
+    const omen = t >= beats.omen;
+    virusLight.intensity = omen ? (panic ? 22 : 6) : 0;
+    const open = omen ? Math.min(2.4, (t - beats.omen) * 0.7) : 0;
+    const showCeil = t < beats.asteroid;
+    ceilL.visible = showCeil;
+    ceilR.visible = showCeil;
     ceilL.position.x = -3.2 - open;
     ceilR.position.x = 3.2 + open;
     poseVirus(t, mood);
 
     for (const actor of actors) {
       const home = actor.spec.home;
-      actor.frameT += 0.16;
-      actor.dino.setFrame(running || panic ? (Math.floor(actor.frameT) % 2 ? "runB" : "runA") : "idle");
+      const style = actor.spec.style;
+      actor.frameT += running || style === "play" ? 0.18 : 0.08;
       const line = bubbles.find((b) => b.speaker === actor.spec.id);
       const age = line ? line.age : -1;
       const talking = age >= 0;
-      const gasp = talking && age < 0.22;
+      const playing = hangout && style === "play";
+      const gasp = panic && talking && age < 0.22;
       const blink = (talking && age >= 0.22 && age < 0.4)
-        || (!talking && Math.sin(t * 0.85 + home[0] * 3) > 0.985);
-      const bob = talking ? Math.sin(age * 8) * 0.055 : Math.sin(t * 1.3 + home[2]) * 0.02;
-      const tilt = gasp ? -0.16 : (talking ? Math.sin(age * 4.2) * 0.08 : Math.sin(t * 0.7 + home[0]) * 0.025);
-      const shiver = (talking && (actor.spec.style === "flail" || actor.spec.style === "spin"))
-        || (panic && !talking && !running)
-        ? Math.sin((talking ? age : t) * 34 + home[0]) * 0.04
-        : 0;
-      const hop = talking && (actor.spec.style === "jump" || actor.spec.style === "circle")
-        ? Math.abs(Math.sin(age * 9)) * 0.18
-        : 0;
+        || (hangout && Math.sin(t * 0.7 + home[0] * 3) > 0.92);
+      const bob = talking
+        ? Math.sin(age * 7) * 0.05
+        : Math.sin(t * (playing ? 2.4 : 1.15) + home[2]) * (playing ? 0.05 : 0.03);
+      const tilt = gasp ? -0.16 : Math.sin(t * 0.8 + home[0]) * (playing ? 0.06 : 0.03);
+      const shiver = panic ? Math.sin(t * 28 + home[0]) * 0.045 : 0;
+      let hop = 0;
+      if (playing) hop = Math.abs(Math.sin(t * 3.1 + home[2])) * 0.16;
+      else if (hangout && style === "hop") hop = Math.abs(Math.sin(t * 2.2 + home[0])) * 0.1;
+      else if (talking && panic) hop = Math.abs(Math.sin(age * 9)) * 0.16;
+      actor.dino.setFrame((running || playing || panic) && Math.floor(actor.frameT) % 2 ? "runB" : (running || playing || panic ? "runA" : "idle"));
       actor.dino.express({
         blink,
-        widen: gasp,
+        widen: gasp || (hangout && talking && age < 0.25),
         tilt: tilt + shiver,
         bob,
-        gasp: gasp ? 0.14 : 0,
-        shiver: shiver * 0.6,
+        gasp: gasp ? 0.12 : 0,
+        shiver: shiver * 0.5,
       });
       let x = home[0];
-      let y = hop;
       let z = home[2];
-      if (running) x += (t - 23.2) * 7;
-      actor.dino.group.position.set(x, y, z);
-      actor.dino.group.rotation.set(0, 0, 0);
+      if (playing) {
+        x += Math.sin(t * 0.7 + home[2]) * 0.35;
+        z += Math.cos(t * 0.7) * 0.22;
+      }
+      if (running) x += (t - beats.run) * 6.2;
+      actor.dino.group.position.set(x, hop, z);
+      actor.dino.group.rotation.set(0, running ? 0 : Math.sin(t * 0.4 + home[0]) * 0.08, 0);
     }
 
-    const showProps = t >= 18.5;
-    placed.forEach((mesh) => { mesh.visible = showProps; });
+    const showProps = t >= beats.asteroid;
+    placed.forEach((mesh, i) => {
+      mesh.visible = showProps;
+      if (showProps) mesh.position.x = 7 + i * 1.4 + (t - beats.run) * (running ? 6.2 : 0);
+    });
 
-    if (t >= 22) {
-      const u = Math.min(1, (t - 22) / 3.2);
-      asteroid.visible = true;
-      asteroid.position.set(
-        10 - u * 14,
-        16 - u * 15,
-        -12 + u * 10,
-      );
-      asteroid.rotation.x += 0.04;
-      asteroid.rotation.y += 0.03;
+    if (t >= beats.asteroid) {
+      const u = Math.min(1, (t - beats.asteroid) / 10);
+      sky.park(46 - u * 4, 58 - u * 1.5, -186 + u * 6, dt);
     } else {
-      asteroid.visible = false;
+      sky.hide();
     }
     void cam;
   }
@@ -561,34 +548,134 @@ function buildDigital() {
   };
 }
 
-function frownLid(eye, side) {
-  const lid = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.3, 0.12),
-    new THREE.MeshBasicMaterial({ color: 0x000000, depthWrite: true, depthTest: true }),
-  );
-  lid.position.set(side * 0.02, 0.055, 0.1);
-  lid.rotation.z = side < 0 ? -0.7 : 0.7;
-  lid.visible = false;
-  lid.renderOrder = 3;
-  eye.add(lid);
-  eye.userData.lid = lid;
+function watchTint(mesh, role, list) {
+  if (!mesh?.material) return;
+  const mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+  if (!mat || mat.userData.tintRole) return;
+  mat.userData.tintRole = role;
+  mat.toneMapped = false;
+  list.push(mat);
 }
 
-function styleEye(eye, eyeState, t) {
-  const pulse = eyeState.pulse ? 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.2)) : 1;
-  const flicker = eyeState.flicker && Math.sin(t * 51 + eye.position.x * 8) > 0.62 ? 0.4 : 1;
-  const level = Math.max(0, (eyeState.intensity || 0) * pulse * flicker);
-  const mat = eye.material;
-  if (mat?.emissive) {
-    if (!mat.userData.baseEmissive) mat.userData.baseEmissive = mat.emissive.clone();
-    mat.emissive.copy(mat.userData.baseEmissive);
-    mat.emissiveIntensity = Math.max(0.02, level);
-  } else if (mat?.color) {
-    const glow = Math.max(0.12, Math.min(1, level));
-    mat.color.setRGB(0.55 * glow, glow, 0.45 * glow);
+function paintVirus(materials, tint, eye, t, light, crackMat) {
+  const body = tint || [0.1, 0.6, 0.18];
+  const angry = (eye.squash ?? 1) < 0.75;
+  const hot = angry ? [1, 0.34, 0.16] : [0.7, 1, 0.78];
+  const pulse = eye.pulse ? 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(t * 1.5)) : 1;
+  const flicker = eye.flicker && Math.sin(t * 46) > 0.55 ? 0.45 : 1;
+  const level = Math.max(0.04, (eye.intensity || 0) * pulse * flicker);
+  for (const mat of materials) {
+    const rgb = mat.userData.tintRole === "eye" ? hot : body;
+    if (mat.emissive) {
+      mat.emissive.setRGB(rgb[0], rgb[1], rgb[2]);
+      mat.emissiveIntensity = mat.userData.tintRole === "eye" ? level : 0.55 + level * 0.25;
+      if (mat.color) mat.color.setRGB(rgb[0] * 0.22, rgb[1] * 0.22, rgb[2] * 0.22);
+    } else if (mat.color) {
+      const glow = mat.userData.tintRole === "eye" ? Math.max(0.25, Math.min(1, level)) : 1;
+      mat.color.setRGB(rgb[0] * glow, rgb[1] * glow, rgb[2] * glow);
+    }
   }
-  eye.scale.y = eyeState.squash ?? 1;
-  if (eye.userData.lid) eye.userData.lid.visible = !!eyeState.lids;
+  if (light) light.color.setRGB(body[0], body[1], body[2]);
+  if (crackMat?.color) crackMat.color.setRGB(body[0], Math.min(1, body[1] + 0.25), body[2]);
+}
+
+/** Squash each O in its own geometry so the eyes frown toward center. No lids. */
+function morphEye(mesh, squash, slant) {
+  if (!mesh?.geometry) return;
+  if (!mesh.geometry.userData.basePos) {
+    mesh.geometry = mesh.geometry.clone();
+    mesh.geometry.userData.basePos = new Float32Array(mesh.geometry.attributes.position.array);
+  }
+  const geo = mesh.geometry;
+  const base = geo.userData.basePos;
+  const attr = geo.attributes.position;
+  const side = Math.sign(mesh.position.x) || (mesh.name === "Eye_R" ? -1 : 1);
+  const ang = -side * slant;
+  const c = Math.cos(ang);
+  const s = Math.sin(ang);
+  for (let i = 0; i < base.length; i += 3) {
+    const x = base[i];
+    const y = base[i + 1] * squash;
+    const z = base[i + 2];
+    attr.setXYZ(i / 3, x * c - y * s, x * s + y * c, z);
+  }
+  attr.needsUpdate = true;
+}
+
+const CACTUS_PX = [
+  "  # #  ",
+  "  # #  ",
+  "#####  ",
+  "  # #  ",
+  "  # #  ",
+  "  ###  ",
+  "  #    ",
+];
+
+const CLOUD_PX = [
+  "  ####  ",
+  " ###### ",
+  "########",
+  " ###### ",
+];
+
+function paintChromeRun(ctx, t) {
+  const w = 960;
+  const h = 540;
+  ctx.fillStyle = "#e7e7e7";
+  ctx.fillRect(0, 0, w, h);
+  const scroll = t * 150;
+  for (let i = 0; i < 4; i++) {
+    const x = wrapScroll(i * 300 - scroll * 0.35, w + 180);
+    blitRows(ctx, CLOUD_PX, x, 64 + (i % 2) * 36, 7, "#d0d0d0");
+  }
+  const ground = 438;
+  ctx.fillStyle = "#535353";
+  ctx.fillRect(0, ground, w, 4);
+  for (let i = 0; i < 16; i++) {
+    const x = wrapScroll(i * 78 - scroll, w + 40);
+    ctx.fillRect(x, ground + 12, 22, 4);
+  }
+  for (let i = 0; i < 3; i++) {
+    const x = wrapScroll(220 + i * 360 - scroll, w + 220);
+    blitRows(ctx, CACTUS_PX, x, ground - CACTUS_PX.length * 8, 8, "#3a3a3a");
+  }
+  const frame = Math.floor(t * 10) % 2 ? DINO_FRAMES.runB : DINO_FRAMES.runA;
+  const scale = 5;
+  drawMask(ctx, frame, 70, ground - frame.h * scale + 8, scale, "#3a3a3a", "#f7f7f7");
+  ctx.fillStyle = "rgba(0,0,0,0.16)";
+  for (let y = 0; y < h; y += 4) ctx.fillRect(0, y, w, 1);
+  const flick = 0.025 + 0.02 * (0.5 + 0.5 * Math.sin(t * 19));
+  ctx.fillStyle = `rgba(255,255,255,${flick})`;
+  ctx.fillRect(0, 0, w, h);
+}
+
+function wrapScroll(x, span) {
+  return ((x % span) + span) % span - 40;
+}
+
+function blitRows(ctx, rows, x, y, scale, color) {
+  ctx.fillStyle = color;
+  rows.forEach((row, r) => {
+    for (let c = 0; c < row.length; c++) {
+      if (row[c] === "#") ctx.fillRect(x + c * scale, y + r * scale, scale, scale);
+    }
+  });
+}
+
+function drawMask(ctx, frame, x, y, scale, color, eye) {
+  ctx.fillStyle = color;
+  frame.rows.forEach((hex, row) => {
+    if (!hex || hex === "0") return;
+    const bits = BigInt(`0x${hex}`).toString(2).padStart(hex.length * 4, "0");
+    const n = Math.min(bits.length, frame.w);
+    for (let col = 0; col < n; col++) {
+      if (bits[col] === "1") ctx.fillRect(x + col * scale, y + row * scale, scale, scale);
+    }
+  });
+  if (!eye || !frame.eyes) return;
+  ctx.fillStyle = eye;
+  for (const [ex, ey] of frame.eyes) ctx.fillRect(x + ex * scale, y + ey * scale, scale, scale);
 }
 
 function makeBubble() {
@@ -610,13 +697,13 @@ function paintBubble(sprite, bubble) {
   const canvas = sprite.userData.canvas;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = bubble.glitch ? "rgba(4,28,12,0.92)" : "rgba(0,0,0,0.82)";
+  ctx.fillStyle = bubble.glitch ? "rgba(36,4,6,0.92)" : "rgba(0,0,0,0.82)";
   roundRect(ctx, 8, 18, 496, 112, 12);
   ctx.fill();
-  ctx.strokeStyle = bubble.glitch ? "#7dff6a" : "#ffffff";
+  ctx.strokeStyle = bubble.glitch ? "#ff5a3a" : "#ffffff";
   ctx.lineWidth = 6;
   ctx.stroke();
-  ctx.fillStyle = bubble.glitch ? "#d8ffc8" : "#ffffff";
+  ctx.fillStyle = bubble.glitch ? "#ffe0d4" : "#ffffff";
   ctx.font = "28px 'Press Start 2P', monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";

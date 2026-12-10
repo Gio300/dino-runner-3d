@@ -10,11 +10,12 @@ function midiHz(midi) {
 export function createScore(pattern, { isMuted }) {
   let ctx = null;
   let master = null;
+  let bed = null;
   let noise = null;
   let playing = false;
   let origin = 0;
   const armed = new Set();
-  let drone = null;
+  const drones = new Map();
 
   function context() {
     if (ctx) return ctx;
@@ -24,6 +25,9 @@ export function createScore(pattern, { isMuted }) {
     master = ctx.createGain();
     master.gain.value = 0.9;
     master.connect(ctx.destination);
+    bed = ctx.createGain();
+    bed.gain.value = 0.0001;
+    bed.connect(master);
     const len = Math.floor(ctx.sampleRate * 0.4);
     noise = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = noise.getChannelData(0);
@@ -37,7 +41,7 @@ export function createScore(pattern, { isMuted }) {
     if (when < c.currentTime - 0.02) return;
     const dur = Math.max(0.03, note.dur * beatDur);
     const gain = c.createGain();
-    gain.connect(master);
+    gain.connect(bed);
     const peak = track.gain || 0.04;
     gain.gain.setValueAtTime(peak, when);
     gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
@@ -95,40 +99,56 @@ export function createScore(pattern, { isMuted }) {
     }
   }
 
-  function sync(cues) {
-    const rumble = (cues || []).find((cue) => cue.id === "rumble");
+  function ensureDrone(cue) {
+    if (drones.has(cue.id)) return;
     const c = context();
     if (!c || !master) return;
-    if (rumble && !drone) {
-      const osc = c.createOscillator();
-      osc.type = rumble.wave || "sawtooth";
-      osc.frequency.value = midiHz(rumble.midi || 34);
-      const filter = c.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.value = 160;
-      const gain = c.createGain();
-      gain.gain.value = 0.0001;
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(master);
-      osc.start();
+    const osc = c.createOscillator();
+    osc.type = cue.wave || "sine";
+    osc.frequency.value = midiHz(cue.midi || 40);
+    const filter = c.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = cue.id === "hum" ? 420 : 120;
+    const gain = c.createGain();
+    gain.gain.value = 0.0001;
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(master);
+    osc.start();
+    if (cue.id !== "hum") {
       const lfo = c.createOscillator();
-      lfo.frequency.value = 3.5;
+      lfo.frequency.value = 0.22;
       const lfoGain = c.createGain();
-      lfoGain.gain.value = 6;
+      lfoGain.gain.value = 2.5;
       lfo.connect(lfoGain);
       lfoGain.connect(osc.frequency);
       lfo.start();
-      drone = { gain, peak: rumble.gain || 0.05 };
     }
-    if (drone) {
-      const target = rumble && !isMuted() ? drone.peak : 0.0001;
-      drone.gain.gain.setTargetAtTime(target, c.currentTime, 0.25);
+    drones.set(cue.id, { gain, peak: cue.gain || 0.03 });
+  }
+
+  function sync(cues) {
+    const c = context();
+    if (!c || !master) return;
+    const active = new Map((cues || []).map((cue) => [cue.id, cue]));
+    for (const cue of active.values()) ensureDrone(cue);
+    for (const [id, drone] of drones) {
+      const cue = active.get(id);
+      const target = cue && !isMuted() ? (cue.gain || drone.peak) : 0.0001;
+      drone.gain.gain.setTargetAtTime(target, c.currentTime, cue?.id === "hum" ? 0.6 : 0.35);
     }
+  }
+
+  function setBed(value) {
+    const c = context();
+    if (!c || !bed) return;
+    const target = isMuted() ? 0.0001 : Math.max(0.0001, value || 0);
+    bed.gain.setTargetAtTime(target, c.currentTime, 0.25);
   }
 
   return {
     sync,
+    setBed,
     start() {
       const c = context();
       if (!c) return;

@@ -121,8 +121,22 @@ export function createGame(canvas, hooks) {
       if (pointer.right || keys.has("ArrowRight") || keys.has("KeyD")) v -= 1;
       return Math.max(-1, Math.min(1, v));
     },
+    queueTurn(dir) {
+      if (!dir) return;
+      turnQueue.push(dir > 0 ? 1 : -1);
+      if (turnQueue.length > 2) turnQueue.shift();
+      turnPulse = 0.45;
+    },
+    consumeTurn() {
+      return turnQueue.shift() || 0;
+    },
+    turnPulse() {
+      return turnPulse;
+    },
   };
   let queued = false;
+  const turnQueue = [];
+  let turnPulse = 0;
 
   let hi = loadHi();
   let mode = "menu";
@@ -359,6 +373,10 @@ export function createGame(canvas, hooks) {
       return;
     }
     if (mode === "play" && jump) input.queueJump();
+    if (mode === "play" && !event.repeat) {
+      if (event.code === "ArrowLeft" || event.code === "KeyA") input.queueTurn(1);
+      if (event.code === "ArrowRight" || event.code === "KeyD") input.queueTurn(-1);
+    }
     if (mode !== "build") return;
     const prop = PROPS.find((p) => p.key === event.key);
     if (prop) build.setTool(prop.id);
@@ -400,6 +418,23 @@ export function createGame(canvas, hooks) {
     }
   }
 
+  function finishGesture(event) {
+    if (drag.id != null && event && event.pointerId === drag.id && mode === "play") {
+      const dx = event.clientX - drag.x0;
+      const dy = event.clientY - drag.y0;
+      const age = performance.now() - drag.t0;
+      const swipe = Math.abs(dx) >= 46
+        && Math.abs(dx) > Math.abs(dy) * 1.2
+        && age < 420;
+      if (swipe) {
+        orbit.dragging = false;
+        drag.moved = true;
+        input.queueTurn(dx < 0 ? 1 : -1);
+      }
+    }
+    endDrag(event);
+  }
+
   canvas.addEventListener("pointerdown", (event) => {
     if (event.button != null && event.button !== 0) return;
     audio.unlock();
@@ -407,6 +442,9 @@ export function createGame(canvas, hooks) {
     drag.id = event.pointerId;
     drag.x = event.clientX;
     drag.y = event.clientY;
+    drag.x0 = event.clientX;
+    drag.y0 = event.clientY;
+    drag.t0 = performance.now();
     drag.moved = false;
     drag.jumped = false;
     clearTimeout(dragTimer);
@@ -423,7 +461,7 @@ export function createGame(canvas, hooks) {
     if (drag.id == null || event.pointerId !== drag.id || mode === "build") return;
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 8) return;
+    if (!drag.moved && Math.hypot(event.clientX - drag.x0, event.clientY - drag.y0) < 8) return;
     if (!drag.moved) {
       drag.moved = true;
       clearTimeout(dragTimer);
@@ -435,6 +473,13 @@ export function createGame(canvas, hooks) {
       try { canvas.setPointerCapture(event.pointerId); } catch { /* already gone */ }
     }
     event.preventDefault();
+    const totalX = event.clientX - drag.x0;
+    const totalY = event.clientY - drag.y0;
+    const age = performance.now() - drag.t0;
+    const swipeLike = Math.abs(totalX) > Math.abs(totalY) * 1.15 && age < 280;
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    if (swipeLike) return;
     orbit.dragging = true;
     orbit.idle = 0;
     orbit.armed = false;
@@ -447,15 +492,13 @@ export function createGame(canvas, hooks) {
       manual.pitchMax,
     );
     orbit.yaw = Math.atan2(Math.sin(orbit.yaw), Math.cos(orbit.yaw));
-    drag.x = event.clientX;
-    drag.y = event.clientY;
   });
-  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointerup", finishGesture);
   canvas.addEventListener("pointercancel", endDrag);
   canvas.addEventListener("lostpointercapture", endDrag);
   canvas.addEventListener("pointerleave", (event) => {
     if (!orbit.dragging) pointer.jump = false;
-    if (drag.id != null && event.pointerId === drag.id && !orbit.dragging) endDrag(event);
+    if (drag.id != null && event.pointerId === drag.id && !orbit.dragging) finishGesture(event);
   });
 
   const clock = new THREE.Clock();
@@ -532,7 +575,7 @@ export function createGame(canvas, hooks) {
     }
     const k = mode === "build"
       ? Math.min(1, (1 - Math.pow(0.0008, dt)) * 1.4)
-      : 1 - Math.exp(-12 * dt);
+      : 1 - Math.exp((mode === "play" ? -18 : -12) * dt);
     camera.position.lerp(desiredPos, k);
     look.lerp(desiredLook, k);
     if (shake > 0) {
@@ -575,7 +618,7 @@ export function createGame(canvas, hooks) {
       dino.setFrame(Math.floor(menuAnim) % 2 ? "runB" : "runA");
       dino.group.position.set(anchor.x, 0, anchor.z);
       dino.group.rotation.y = anchor.yaw;
-      world.update(anchor, dt);
+      world.update({ ...anchor, distance: 0, showThreat: false }, dt);
     } else if (mode === "play") {
       acc += dt;
       if (acc > 0.075) acc = 0.075;
@@ -585,16 +628,24 @@ export function createGame(canvas, hooks) {
         anchor.x = s.x;
         anchor.y = s.y;
         anchor.z = s.z;
-        anchor.yaw = s.yaw;
+        anchor.yaw = s.heading;
         anchor.onGround = s.onGround;
         anchor.speed = s.speed;
         anchor.alive = s.alive;
         acc -= step;
       }
-      world.update(anchor, dt);
+      world.update({
+        ...anchor,
+        distance: runner.state.distance,
+        showThreat: true,
+      }, dt);
     } else if (mode === "pause" || mode === "over") {
       anchor.speed = 0;
-      world.update(anchor, dt);
+      world.update({
+        ...anchor,
+        distance: runner.state.distance,
+        showThreat: true,
+      }, dt);
     } else if (mode === "build") {
       dino.setFrame("idle");
       dino.group.position.set(1.2, 0, 0);
@@ -605,13 +656,17 @@ export function createGame(canvas, hooks) {
         onGround: false,
         speed: 0,
         alive: false,
+        showThreat: false,
       }, dt);
       build.refreshHover(camera);
     }
 
+    if (turnPulse > 0) turnPulse = Math.max(0, turnPulse - dt);
+    audio.setThreat(mode === "play" || mode === "pause");
+
     if (tutorialOn && mode === "play") {
       cutscene.updateTutorial(dt, {
-        steer: () => input.steer() !== 0,
+        steer: () => input.steer() !== 0 || input.turnPulse() > 0,
         jump: () => anchor.y > 0.5,
         duck: () => input.ducking(),
         boost: () => input.boosting(),
@@ -645,7 +700,10 @@ export function createGame(canvas, hooks) {
       x: anchor.x,
       y: anchor.y,
       z: anchor.z,
-      yaw: anchor.yaw,
+      yaw: s.yaw,
+      heading: s.heading,
+      facing: s.facing,
+      turning: s.turnAge < s.turnDur,
       yawRate: s.yawRate,
       followYaw,
       orbitYaw: orbit.yaw,
@@ -709,6 +767,9 @@ export function createGame(canvas, hooks) {
     openMenu: () => openMenu(mode === "build"),
     openBuild,
     retry,
+    queueTurn(dir) {
+      if (mode === "play") input.queueTurn(dir);
+    },
     resume() {
       if (mode === "pause") {
         mode = "play";

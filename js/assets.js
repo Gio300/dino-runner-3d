@@ -54,8 +54,9 @@ export function applyScreenTexture(root, texture) {
       if (!named) return;
       mat.map = texture;
       mat.emissiveMap = texture;
+      if (mat.color) mat.color.set(0x000000);
       if (mat.emissive) mat.emissive.set(0xffffff);
-      if ("emissiveIntensity" in mat) mat.emissiveIntensity = 1.35;
+      if ("emissiveIntensity" in mat) mat.emissiveIntensity = 1;
       mat.toneMapped = false;
       mat.needsUpdate = true;
       if (Array.isArray(obj.material)) obj.material[index] = mat;

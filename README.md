@@ -22,10 +22,10 @@ Three.js is loaded from a CDN. The high score and any track you save live in `lo
 
 ### Endless run
 
-The dino runs by itself along whatever direction it is facing. Left and right steer that heading, the way Temple Run turns, instead of hopping between lanes. Speed climbs. Score is distance. Your best is kept on this device.
+The dino runs in a straight line on one of four directions, like Temple Run on a grid. Left and right snap it through a quick 90 degree turn, then it keeps running straight. Speed climbs. Score is distance. Your best is kept on this device.
 
-- **Steer** — A, D, Left arrow, Right arrow, or hold D-pad left/right. Holding keeps turning. The ground is an endless neon grid that recenters on the dino.
-- **Camera** — drag on the game screen (mouse or touch) to orbit yaw and pitch. The view still follows behind the dino. After you turn, the manual offset eases back behind the new heading once the drag has been idle for about a second and a half.
+- **Turn** — A, D, Left arrow, Right arrow, a horizontal swipe, or D-pad left/right. Each press is one crisp 90 degree turn. Hold to keep turning. The ground is an endless neon grid that recenters on the dino. Obstacles spawn along the line you are running.
+- **Camera** — drag on the game screen (mouse or touch) to orbit yaw and pitch. A quick sideways swipe turns the dino instead. The view swings in behind each new heading. A manual offset eases back once you have been idle for about a second and a half.
 - **Jump** — Space, W, Up arrow, tap the screen, the big JUMP button, or D-pad up. Let go early for a short hop. A drag does not jump.
 - **Duck / slide** — S, Down arrow, hold DUCK, or D-pad down. Duck under low pterodactyls. Run under the high ones. Ducking in the air drops you faster.
 - **Run / boost** — hold Shift or RUN to sprint.
