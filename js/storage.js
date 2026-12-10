@@ -2,6 +2,7 @@ const HI_KEY = "dino-runner-3d:hi";
 const WORLD_KEY = "dino-runner-3d:world";
 const MUTE_KEY = "dino-runner-3d:mute";
 const DISPLAY_KEY = "dino-runner-3d:display";
+const INTRO_KEY = "dino-runner-3d:intro";
 
 function read(key) {
   try {
@@ -73,6 +74,26 @@ export function loadDisplay() {
   } catch {
     return fallback;
   }
+}
+
+/** First-run intro, plus a setting to play it again on every new game. */
+export function loadIntro() {
+  const raw = read(INTRO_KEY);
+  if (!raw) return { seen: false, replay: false };
+  try {
+    const data = JSON.parse(raw);
+    return { seen: !!data.seen, replay: !!data.replay };
+  } catch {
+    return { seen: false, replay: false };
+  }
+}
+
+export function saveIntro(prefs) {
+  return write(INTRO_KEY, JSON.stringify({
+    v: 1,
+    seen: !!prefs.seen,
+    replay: !!prefs.replay,
+  }));
 }
 
 export function saveDisplay(prefs) {
