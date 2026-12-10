@@ -8,6 +8,7 @@ import { createBuild } from "./build.js";
 import { createDino } from "./dino.js";
 import { createRunner } from "./runner.js";
 import { cactusHitReport } from "./props.js";
+import { modelStatus } from "./assets.js";
 import { loadHi, loadIntro, saveHi, saveIntro } from "./storage.js";
 import { createCutscene } from "./cutscene/stage.js";
 import { MAT } from "./voxels.js";
@@ -572,6 +573,7 @@ export function createGame(canvas, hooks) {
       anchor.alive = true;
       menuAnim += dt * 12;
       dino.setFrame(Math.floor(menuAnim) % 2 ? "runB" : "runA");
+      dino.update?.(dt);
       dino.group.position.set(anchor.x, 0, anchor.z);
       dino.group.rotation.y = anchor.yaw;
       world.update(anchor, dt);
@@ -630,6 +632,7 @@ export function createGame(canvas, hooks) {
   camera.position.set(4, 4, 10);
   look.set(2, 1, 0);
 
+  canvas.userData.modelStatus = modelStatus;
   canvas.userData.cutscene = {
     seek: (t) => cutscene.seek(t),
     skip: () => cutscene.skip(),
@@ -656,6 +659,7 @@ export function createGame(canvas, hooks) {
       alive: s.alive && mode !== "over",
       onGround: anchor.onGround,
       frame: dino.frame,
+      usingModel: !!dino.usingModel,
       camX: camera.position.x,
       camY: camera.position.y,
       camZ: camera.position.z,

@@ -30,6 +30,7 @@ jobs:
           cp index.html favicon.svg NOTICE _site/
           cp -a css _site/css
           cp -a js _site/js
+          cp -a assets _site/assets
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

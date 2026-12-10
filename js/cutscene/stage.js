@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { applyScreenTexture, cloneModel, loadModel, modelStatus } from "../assets.js";
 import { createDino } from "../dino.js";
 import { makeProp } from "../props.js";
 import { introStory } from "../story/intro.js";
@@ -151,7 +152,10 @@ export function createCutscene({ renderer, isMuted, onCaption, onPrompt, onDone 
 function buildRoom() {
   const group = new THREE.Group();
   group.name = "intro-room";
-  group.add(new THREE.AmbientLight(0xffe2c4, 0.22));
+  group.add(new THREE.AmbientLight(0xffe2c4, 0.45));
+  const fill = new THREE.DirectionalLight(0xfff0dd, 0.9);
+  fill.position.set(3.2, 4.5, 2.4);
+  group.add(fill);
   const lamp = new THREE.PointLight(0xffc48a, 6, 9, 2);
   lamp.position.set(-1.4, 2.3, 1.2);
   group.add(lamp);
@@ -173,15 +177,19 @@ function buildRoom() {
   floor.rotation.x = -Math.PI / 2;
   group.add(floor);
 
+  const fallback = new THREE.Group();
+  fallback.name = "procedural-desk";
+  group.add(fallback);
+
   const deskMat = new THREE.MeshLambertMaterial({ color: 0x6d533f });
   const desk = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 1.55), deskMat);
   desk.position.set(0, 0.78, 0.35);
-  group.add(desk);
+  fallback.add(desk);
   const legGeo = new THREE.BoxGeometry(0.1, 0.72, 0.1);
   for (const [x, z] of [[-1.5, -0.3], [1.5, -0.3], [-1.5, 0.95], [1.5, 0.95]]) {
     const leg = new THREE.Mesh(legGeo, deskMat);
     leg.position.set(x, 0.36, z);
-    group.add(leg);
+    fallback.add(leg);
   }
   const stain = new THREE.Mesh(
     new THREE.CircleGeometry(0.16, 18),
@@ -189,15 +197,15 @@ function buildRoom() {
   );
   stain.rotation.x = -Math.PI / 2;
   stain.position.set(1.15, 0.85, 0.55);
-  group.add(stain);
+  fallback.add(stain);
 
   const beige = new THREE.MeshLambertMaterial({ color: 0xc8b79a });
   const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.28, 1.02, 0.78), beige);
   bezel.position.set(0, 1.48, -0.05);
-  group.add(bezel);
+  fallback.add(bezel);
   const neck = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.28), beige);
   neck.position.set(0, 0.95, 0.05);
-  group.add(neck);
+  fallback.add(neck);
 
   const crt = document.createElement("canvas");
   crt.width = 320;
@@ -211,7 +219,7 @@ function buildRoom() {
     new THREE.MeshBasicMaterial({ map: crtTex }),
   );
   screen.position.set(0, 1.52, 0.35);
-  group.add(screen);
+  fallback.add(screen);
 
   const keys = new THREE.Group();
   const keyMat = new THREE.MeshLambertMaterial({ color: 0xddd4c6 });
@@ -225,7 +233,7 @@ function buildRoom() {
       keys.add(key);
     }
   }
-  group.add(keys);
+  fallback.add(keys);
 
   const mug = new THREE.Group();
   const cup = new THREE.Mesh(
@@ -245,7 +253,7 @@ function buildRoom() {
   handle.position.set(0.09, 0.08, 0);
   mug.add(cup, coffee, handle);
   mug.position.set(-1.25, 0.84, 0.45);
-  group.add(mug);
+  fallback.add(mug);
 
   const webPts = [];
   const corner = new THREE.Vector3(1.7, 2.6, -1.5);
@@ -257,7 +265,22 @@ function buildRoom() {
     new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(webPts, 3)),
     new THREE.LineBasicMaterial({ color: 0xd9d3c8, transparent: true, opacity: 0.45 }),
   );
-  group.add(web);
+  fallback.add(web);
+
+  loadModel("computer").then((gltf) => {
+    const model = cloneModel(gltf);
+    model.name = "vintage-computer";
+    group.add(model);
+    if (applyScreenTexture(model, crtTex)) {
+      fallback.visible = false;
+      modelStatus.computer = "ready";
+    } else {
+      modelStatus.computer = "no-screen";
+    }
+  }).catch((err) => {
+    modelStatus.computer = "fallback";
+    console.warn("Vintage computer unavailable, using the procedural desk.", err);
+  });
 
   function drawCrt(t) {
     const ctx = crtCtx;
@@ -371,6 +394,18 @@ function buildDigital() {
   }
   virus.position.set(0, 14, -1);
   group.add(virus);
+  const virusFallback = [core, ...shards];
+  loadModel("virus").then((gltf) => {
+    const model = cloneModel(gltf);
+    model.name = "virus-model";
+    model.scale.setScalar(1.7);
+    virus.add(model);
+    for (const piece of virusFallback) piece.visible = false;
+    modelStatus.virus = "ready";
+  }).catch((err) => {
+    modelStatus.virus = "fallback";
+    console.warn("Virus model unavailable, using the procedural virus.", err);
+  });
 
   const placed = [];
   for (const spec of [
@@ -400,7 +435,10 @@ function buildDigital() {
     return actor.dino.group.position.clone();
   }
 
+  let lastT = 0;
   function tick(t, cam) {
+    const dt = Math.max(0, Math.min(0.05, t - (lastT ?? t)));
+    lastT = t;
     const panic = t >= 17;
     const running = t >= 23.2;
     virusLight.intensity = panic ? 18 : 0;
@@ -426,23 +464,30 @@ function buildDigital() {
       const home = actor.spec.home;
       const local = Math.max(0, t - 17);
       actor.frameT += 0.16;
-      actor.dino.setFrame(Math.floor(actor.frameT) % 2 ? "runB" : "runA");
+      actor.dino.update?.(dt);
+      actor.dino.setFrame(running || panic ? "runA" : "idle");
       let x = home[0];
       let y = 0;
       let z = home[2];
       let yaw = 0;
       if (running) {
         x += (t - 23.2) * 7;
-        actor.dino.setFrame(Math.floor(actor.frameT * 1.4) % 2 ? "runB" : "runA");
       } else if (panic) {
         if (actor.spec.style === "jump") y = Math.abs(Math.sin(local * 7)) * 1.35;
         if (actor.spec.style === "spin") yaw = local * 4.5;
         if (actor.spec.style === "flail") {
           yaw = Math.sin(local * 10) * 0.6;
           actor.dino.group.rotation.z = Math.sin(local * 16) * 0.35;
-          actor.arms.forEach((arm, i) => {
-            arm.rotation.z = Math.sin(local * 18 + i * 2) * 1.3;
-          });
+          const armL = actor.dino.group.getObjectByName("Arm_L");
+          const armR = actor.dino.group.getObjectByName("Arm_R");
+          if (armL && armR) {
+            armL.rotation.x = Math.sin(local * 18) * 1.1;
+            armR.rotation.x = Math.sin(local * 18 + 1.4) * 1.1;
+          } else {
+            actor.arms.forEach((arm, i) => {
+              arm.rotation.z = Math.sin(local * 18 + i * 2) * 1.3;
+            });
+          }
         } else {
           actor.dino.group.rotation.z = 0;
           actor.arms.forEach((arm) => { arm.rotation.z = 0; });

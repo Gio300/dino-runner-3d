@@ -338,6 +338,7 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
   function update(dt) {
     if (!state.alive) {
       placeDino();
+      dino.update?.(dt);
       return state;
     }
 
@@ -496,6 +497,7 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
     }
 
     placeDino();
+    dino.update?.(dt);
     return state;
   }
 
