@@ -23,7 +23,7 @@ export const PTERO_ALTITUDE = [1.55, 2.15, 3.15, 3.55];
 
 export const PHYSICS = {
   gravity: 30,
-  jumpV: 14.5,
+  jumpV: 16.2,
   shortHop: 0.82,
   fastFall: 2.5,
   baseSpeed: 8.6,
@@ -37,11 +37,32 @@ export const PHYSICS = {
   intro: 0.85,
 };
 
+/** Held left/right yaws the heading. Ease is how fast the turn rate catches the stick. */
+export const STEER = {
+  maxRate: 2.35,
+  ease: 9,
+};
+
+/** Extra margin, in world units, around each cactus silhouette box. */
+export const CACTUS_HIT_MARGIN = 0.04;
+
 export const CAMERA = {
   fov: 50,
   /** Offset from the dino anchor. Angled so the run reads left-to-right with depth. */
   play: { x: -7.0, y: 5.7, z: 11.4, lookX: 4.4, lookY: 1.15, lookZ: -0.7 },
   menu: { x: -6.4, y: 4.3, z: 9.8, lookX: 0.6, lookY: 1.3, lookZ: 0 },
+  /** How quickly the follow yaw catches the dino's heading. */
+  follow: 12,
+  /** Drag orbit. Offsets ease back 1.5s after the heading changes and the pointer is idle. */
+  manual: {
+    yawSpeed: 0.0055,
+    pitchSpeed: 0.004,
+    pitchMin: -0.5,
+    pitchMax: 0.55,
+    idle: 1.5,
+    ease: 2.8,
+    arm: 0.05,
+  },
 };
 
 export const PROPS = [

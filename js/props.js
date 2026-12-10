@@ -1,16 +1,138 @@
 import * as THREE from "three";
-import { CELL, LEVEL_H, OBSTACLE_DEPTH, PIXEL, PTERO_PIXEL } from "./config.js";
+import { CACTUS_HIT_MARGIN, CELL, LEVEL_H, OBSTACLE_DEPTH, PIXEL, PTERO_PIXEL } from "./config.js";
 import { OBSTACLE_FRAMES } from "./sprites.js";
 import { MAT, buildParts, cellsFromFrame, noRaycast } from "./voxels.js";
 
 const cache = new Map();
 
 function finish(group, kind, aabb, extra = {}) {
-  group.userData = { kind, aabb, ...extra };
+  const aabbs = extra.aabbs || [aabb];
+  group.userData = { kind, aabb, aabbs, ...extra, aabbs };
   group.traverse((obj) => {
     if (obj.isLineSegments) obj.raycast = noRaycast();
   });
   return group;
+}
+
+/**
+ * Tight boxes around a cactus sprite: each run of pixels is merged with the
+ * runs above and below it when the columns match, so arms stay arms and the
+ * trunk stays a trunk instead of one oversized rectangle.
+ */
+export function silhouetteBoxes(frame, pixel, depth, margin) {
+  const { w, h, rows } = frame;
+  const runs = [];
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  for (let row = 0; row < h; row++) {
+    const bits = BigInt(`0x${rows[row] || "0"}`);
+    const cols = [];
+    for (let x = 0; x < w; x++) {
+      if ((bits >> BigInt(w - 1 - x)) & 1n) cols.push(x);
+    }
+    if (!cols.length) continue;
+    const cellY = h - 1 - row;
+    for (const x of cols) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (cellY < minY) minY = cellY;
+    }
+    let start = cols[0];
+    let prev = cols[0];
+    const segs = [];
+    for (let i = 1; i < cols.length; i++) {
+      const x = cols[i];
+      if (x === prev + 1) prev = x;
+      else {
+        segs.push([start, prev]);
+        start = prev = x;
+      }
+    }
+    segs.push([start, prev]);
+    for (const [a, b] of segs) runs.push([cellY, a, b]);
+  }
+  const ox = (minX + maxX + 1) / 2;
+  const oy = minY;
+  runs.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const merged = [];
+  const slack = 1;
+  for (const [y, x0, x1] of runs) {
+    let joined = false;
+    for (const b of merged) {
+      const adjacent = y === b[1] + 1 || y === b[0] - 1;
+      const overlaps = x0 >= b[2] - slack && x1 <= b[3] + slack && x1 >= b[2] && x0 <= b[3];
+      const similar = Math.abs(x0 - b[2]) <= slack && Math.abs(x1 - b[3]) <= slack;
+      if (adjacent && overlaps && similar) {
+        b[0] = Math.min(b[0], y);
+        b[1] = Math.max(b[1], y);
+        b[2] = Math.min(b[2], x0);
+        b[3] = Math.max(b[3], x1);
+        joined = true;
+        break;
+      }
+    }
+    if (!joined) merged.push([y, y, x0, x1]);
+  }
+  const hz = (depth / 2) * pixel;
+  return merged.map(([y0, y1, x0, x1]) => [
+    (x0 - ox) * pixel - margin,
+    (y0 - oy) * pixel,
+    -hz - margin,
+    (x1 + 1 - ox) * pixel + margin,
+    (y1 + 1 - oy) * pixel + margin,
+    hz + margin,
+  ]);
+}
+
+function unionAabb(boxes) {
+  const u = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (const b of boxes) {
+    u[0] = Math.min(u[0], b[0]);
+    u[1] = Math.min(u[1], b[1]);
+    u[2] = Math.min(u[2], b[2]);
+    u[3] = Math.max(u[3], b[3]);
+    u[4] = Math.max(u[4], b[4]);
+    u[5] = Math.max(u[5], b[5]);
+  }
+  return u;
+}
+
+function legacyCactusBox(aabb) {
+  const inset = 0.05;
+  return [aabb[0] + inset, aabb[1], aabb[2], aabb[3] - inset, aabb[4] * 0.96, aabb[5]];
+}
+
+function sizeOf(box) {
+  return [
+    Math.round((box[3] - box[0]) * 1000) / 1000,
+    Math.round((box[4] - box[1]) * 1000) / 1000,
+    Math.round((box[5] - box[2]) * 1000) / 1000,
+  ];
+}
+
+/** Before/after cactus collision sizes for the hitbox change. */
+export function cactusHitReport() {
+  const frames = {
+    cactus: OBSTACLE_FRAMES.cactusSmall,
+    wide: OBSTACLE_FRAMES.cactusWide,
+    large: OBSTACLE_FRAMES.cactusLarge,
+  };
+  const report = {};
+  for (const [id, frame] of Object.entries(frames)) {
+    const cells = cellsFromFrame(frame, OBSTACLE_DEPTH);
+    const parts = buildParts(cells, PIXEL, { centerX: true, centerZ: true, floorY: true });
+    const before = legacyCactusBox(parts.aabb);
+    const after = silhouetteBoxes(frame, PIXEL, OBSTACLE_DEPTH, CACTUS_HIT_MARGIN);
+    report[id] = {
+      before: { box: before.map((n) => Math.round(n * 1000) / 1000), size: sizeOf(before) },
+      after: after.map((box) => ({
+        box: box.map((n) => Math.round(n * 1000) / 1000),
+        size: sizeOf(box),
+      })),
+    };
+  }
+  return report;
 }
 
 function spriteGroup(frame, pixel, depth, kind, hit, floorY = true) {
@@ -20,7 +142,11 @@ function spriteGroup(frame, pixel, depth, kind, hit, floorY = true) {
   if (parts.body) group.add(new THREE.Mesh(parts.body, MAT.fill));
   if (parts.edges) group.add(new THREE.LineSegments(parts.edges, MAT.edge));
   let aabb = parts.aabb;
-  if (hit) {
+  let aabbs = null;
+  if (hit === "silhouette") {
+    aabbs = silhouetteBoxes(frame, pixel, depth, CACTUS_HIT_MARGIN);
+    aabb = unionAabb(aabbs);
+  } else if (hit) {
     const cx = (aabb[0] + aabb[3]) / 2;
     const cy = (aabb[1] + aabb[4]) / 2 + (hit.yBias || 0);
     const cz = (aabb[2] + aabb[5]) / 2;
@@ -32,7 +158,7 @@ function spriteGroup(frame, pixel, depth, kind, hit, floorY = true) {
     const inset = 0.05;
     aabb = [aabb[0] + inset, aabb[1], aabb[2], aabb[3] - inset, aabb[4] * 0.96, aabb[5]];
   }
-  return finish(group, kind, aabb);
+  return finish(group, kind, aabb, aabbs ? { aabbs } : {});
 }
 
 function blockGroup(cells, size, kind, aabbOverride) {
@@ -124,11 +250,11 @@ function pteroGroup() {
 function prototype(id) {
   switch (id) {
     case "cactus":
-      return spriteGroup(OBSTACLE_FRAMES.cactusSmall, PIXEL, OBSTACLE_DEPTH, "hazard");
+      return spriteGroup(OBSTACLE_FRAMES.cactusSmall, PIXEL, OBSTACLE_DEPTH, "hazard", "silhouette");
     case "wide":
-      return spriteGroup(OBSTACLE_FRAMES.cactusWide, PIXEL, OBSTACLE_DEPTH, "hazard");
+      return spriteGroup(OBSTACLE_FRAMES.cactusWide, PIXEL, OBSTACLE_DEPTH, "hazard", "silhouette");
     case "large":
-      return spriteGroup(OBSTACLE_FRAMES.cactusLarge, PIXEL, OBSTACLE_DEPTH, "hazard");
+      return spriteGroup(OBSTACLE_FRAMES.cactusLarge, PIXEL, OBSTACLE_DEPTH, "hazard", "silhouette");
     case "ptero":
       return pteroGroup();
     case "rock":
@@ -151,7 +277,14 @@ export function makeProp(id) {
     if (!proto) return null;
     cache.set(id, proto);
   }
-  const mesh = cache.get(id).clone(true);
+  const proto = cache.get(id);
+  const mesh = proto.clone(true);
+  const src = proto.userData;
+  mesh.userData = {
+    ...src,
+    aabb: src.aabb?.slice?.() || src.aabb,
+    aabbs: (src.aabbs || [src.aabb]).map((box) => box.slice()),
+  };
   mesh.traverse((obj) => {
     if (obj.isLineSegments || obj.isLine) obj.raycast = noRaycast();
   });

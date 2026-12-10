@@ -60,10 +60,12 @@
               <p class="eyebrow">HOW TO PLAY</p>
               <h2>CONTROLS</h2>
               <ul>
+                <li><b>STEER</b> A, D, Left, Right, or hold the D-pad</li>
+                <li><b>CAMERA</b> drag the screen to look around</li>
                 <li><b>JUMP</b> Space, W, Up, or the big button</li>
                 <li><b>DUCK / SLIDE</b> S, Down, or hold DUCK</li>
                 <li><b>RUN / BOOST</b> hold Shift or RUN</li>
-                <li>D-pad does the same: up, down, right</li>
+                <li>D-pad up jumps, down ducks, left and right steer</li>
                 <li>Release jump early for a short hop</li>
                 <li>P or Esc pauses</li>
               </ul>
@@ -118,6 +120,12 @@
               </div>
             </section>
 
+            <section id="cutscene" class="hidden">
+              <button id="btn-skip" type="button">SKIP</button>
+              <p id="cutscene-caption"></p>
+            </section>
+            <p id="tutorial-prompt" class="hidden"></p>
+            <div id="glitch-overlay"></div>
             <p id="toast" role="status"></p>
             <div id="flash"></div>
           </div>
@@ -172,6 +180,7 @@
       <button type="button" data-size="large">LARGE</button>
     </div>
     <button id="btn-fullscreen" type="button" class="sheet-wide">FULLSCREEN</button>
+    <button id="btn-replay-intro" type="button" class="sheet-wide">REPLAY INTRO: OFF</button>
     <button id="btn-settings-close" type="button" class="sheet-wide ghost">CLOSE</button>
   </section>
 
