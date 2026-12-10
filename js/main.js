@@ -1,6 +1,6 @@
-import { PROPS } from "./config.js";
-import { createGame } from "./game.js";
-import { loadDisplay, loadIntro, saveDisplay, saveIntro } from "./storage.js";
+import { PROPS } from "./config.js?v=0e0cf5c";
+import { createGame } from "./game.js?v=0e0cf5c";
+import { loadDisplay, loadIntro, saveDisplay, saveIntro } from "./storage.js?v=0e0cf5c";
 
 const $ = (id) => document.getElementById(id);
 

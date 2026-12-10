@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { DINO_DEPTH, PIXEL } from "./config.js";
-import { DINO_FRAMES } from "./sprites.js";
-import { MAT, buildParts, cellsFromFrame } from "./voxels.js";
+import { DINO_DEPTH, PIXEL } from "./config.js?v=0e0cf5c";
+import { DINO_FRAMES } from "./sprites.js?v=0e0cf5c";
+import { MAT, buildParts, cellsFromFrame } from "./voxels.js?v=0e0cf5c";
 
 const FRAME_NAMES = ["idle", "jump", "runA", "runB", "duckA", "duckB", "crash"];
 

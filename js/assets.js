@@ -1,11 +1,16 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
+import { BUILD } from "./version.js?v=0e0cf5c";
 
 /** Relative to the page so the site still works under /dino-runner-3d/. */
+function asset(path) {
+  return `${path}?v=${BUILD}`;
+}
+
 export const MODEL_URLS = {
-  computer: "assets/models/vintage_computer.glb",
-  virus: "assets/models/virus.glb",
+  computer: asset("assets/models/vintage_computer.glb"),
+  virus: asset("assets/models/virus.glb"),
 };
 
 export const modelStatus = {

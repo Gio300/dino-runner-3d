@@ -2,17 +2,17 @@ import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { CAMERA, LEVEL_NAMES, PHYSICS, PROPS } from "./config.js";
-import { createAudio } from "./audio.js";
-import { createBuild } from "./build.js";
-import { createDino } from "./dino.js";
-import { createRunner } from "./runner.js";
-import { cactusHitReport } from "./props.js";
-import { modelStatus } from "./assets.js";
-import { loadHi, loadIntro, saveHi, saveIntro } from "./storage.js";
-import { createCutscene } from "./cutscene/stage.js";
-import { MAT } from "./voxels.js";
-import { createWorld } from "./world.js";
+import { CAMERA, LEVEL_NAMES, PHYSICS, PROPS } from "./config.js?v=0e0cf5c";
+import { createAudio } from "./audio.js?v=0e0cf5c";
+import { createBuild } from "./build.js?v=0e0cf5c";
+import { createDino } from "./dino.js?v=0e0cf5c";
+import { createRunner } from "./runner.js?v=0e0cf5c";
+import { cactusHitReport } from "./props.js?v=0e0cf5c";
+import { modelStatus } from "./assets.js?v=0e0cf5c";
+import { loadHi, loadIntro, saveHi, saveIntro } from "./storage.js?v=0e0cf5c";
+import { createCutscene } from "./cutscene/stage.js?v=0e0cf5c";
+import { MAT } from "./voxels.js?v=0e0cf5c";
+import { createWorld } from "./world.js?v=0e0cf5c";
 
 function angDiff(a, b) {
   let d = (b - a) % (Math.PI * 2);

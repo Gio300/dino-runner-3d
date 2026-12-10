@@ -6,9 +6,9 @@ import {
   PTERO_ALTITUDE,
   TRACK_LENGTH,
   TURN,
-} from "./config.js";
-import { dinoObb } from "./dino.js";
-import { makeProp, tickProp } from "./props.js";
+} from "./config.js?v=0e0cf5c";
+import { dinoObb } from "./dino.js?v=0e0cf5c";
+import { makeProp, tickProp } from "./props.js?v=0e0cf5c";
 
 function overlapY(a, b) {
   return a.minY < b.maxY && a.maxY > b.minY;
