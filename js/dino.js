@@ -22,7 +22,17 @@ export function createDino() {
   const eyes = new THREE.Mesh(built.runA.eyes || new THREE.BufferGeometry(), MAT.eye);
   body.raycast = () => {};
   eyes.raycast = () => {};
-  group.add(body, eyes);
+  // Pivot at the neck so a blink, tilt, or gasp moves the existing sprite
+  // without changing its shape. Identity rotation leaves the dino where it was.
+  const neck = new THREE.Group();
+  neck.name = "expression";
+  const pivotX = 1.7;
+  const pivotY = 1.55;
+  neck.position.set(pivotX, pivotY, 0);
+  body.position.set(-pivotX, -pivotY, 0);
+  eyes.position.set(-pivotX, -pivotY, 0);
+  neck.add(body, eyes);
+  group.add(neck);
 
   let current = "runA";
 
@@ -38,9 +48,20 @@ export function createDino() {
     }
   }
 
+  /** Subtle pose on the existing voxels. Omitted fields stay at rest. */
+  function express(pose = {}) {
+    const blink = pose.blink ? 0.08 : 1;
+    const widen = pose.widen ? 1.35 : 1;
+    eyes.scale.set(widen, blink * (pose.widen ? 1.45 : 1), 1);
+    neck.rotation.z = pose.tilt || 0;
+    neck.rotation.x = (pose.bob || 0) + (pose.gasp || 0);
+    neck.rotation.y = pose.shiver || 0;
+  }
+
   return {
     group,
     setFrame,
+    express,
     get frame() {
       return current;
     },

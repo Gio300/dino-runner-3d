@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { applyScreenTexture, cloneModel, loadModel, modelStatus } from "../assets.js";
 import { createDino } from "../dino.js";
 import { makeProp } from "../props.js";
 import { introStory } from "../story/intro.js";
@@ -76,7 +77,7 @@ export function createCutscene({ renderer, isMuted, onCaption, onPrompt, onDone 
     camera.lookAt(cam.look[0], cam.look[1], cam.look[2]);
 
     room.tick(snap.t);
-    digital.tick(snap.t, camera);
+    digital.tick(snap.t, camera, snap.bubbles, snap.virus);
 
     const live = new Set(snap.bubbles.map((b) => b.id));
     for (const [id, sprite] of bubbleCache) {
@@ -104,8 +105,9 @@ export function createCutscene({ renderer, isMuted, onCaption, onPrompt, onDone 
     },
     update(dt) {
       if (!playing) return null;
-      score.update();
       const snap = sequencer.update(dt);
+      score.sync(snap.cues);
+      score.update();
       apply(snap);
       return snap;
     },
@@ -151,7 +153,10 @@ export function createCutscene({ renderer, isMuted, onCaption, onPrompt, onDone 
 function buildRoom() {
   const group = new THREE.Group();
   group.name = "intro-room";
-  group.add(new THREE.AmbientLight(0xffe2c4, 0.22));
+  group.add(new THREE.AmbientLight(0xffe2c4, 0.45));
+  const fill = new THREE.DirectionalLight(0xfff0dd, 0.9);
+  fill.position.set(3.2, 4.5, 2.4);
+  group.add(fill);
   const lamp = new THREE.PointLight(0xffc48a, 6, 9, 2);
   lamp.position.set(-1.4, 2.3, 1.2);
   group.add(lamp);
@@ -173,15 +178,19 @@ function buildRoom() {
   floor.rotation.x = -Math.PI / 2;
   group.add(floor);
 
+  const fallback = new THREE.Group();
+  fallback.name = "procedural-desk";
+  group.add(fallback);
+
   const deskMat = new THREE.MeshLambertMaterial({ color: 0x6d533f });
   const desk = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 1.55), deskMat);
   desk.position.set(0, 0.78, 0.35);
-  group.add(desk);
+  fallback.add(desk);
   const legGeo = new THREE.BoxGeometry(0.1, 0.72, 0.1);
   for (const [x, z] of [[-1.5, -0.3], [1.5, -0.3], [-1.5, 0.95], [1.5, 0.95]]) {
     const leg = new THREE.Mesh(legGeo, deskMat);
     leg.position.set(x, 0.36, z);
-    group.add(leg);
+    fallback.add(leg);
   }
   const stain = new THREE.Mesh(
     new THREE.CircleGeometry(0.16, 18),
@@ -189,15 +198,15 @@ function buildRoom() {
   );
   stain.rotation.x = -Math.PI / 2;
   stain.position.set(1.15, 0.85, 0.55);
-  group.add(stain);
+  fallback.add(stain);
 
   const beige = new THREE.MeshLambertMaterial({ color: 0xc8b79a });
   const bezel = new THREE.Mesh(new THREE.BoxGeometry(1.28, 1.02, 0.78), beige);
   bezel.position.set(0, 1.48, -0.05);
-  group.add(bezel);
+  fallback.add(bezel);
   const neck = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.28), beige);
   neck.position.set(0, 0.95, 0.05);
-  group.add(neck);
+  fallback.add(neck);
 
   const crt = document.createElement("canvas");
   crt.width = 320;
@@ -211,7 +220,7 @@ function buildRoom() {
     new THREE.MeshBasicMaterial({ map: crtTex }),
   );
   screen.position.set(0, 1.52, 0.35);
-  group.add(screen);
+  fallback.add(screen);
 
   const keys = new THREE.Group();
   const keyMat = new THREE.MeshLambertMaterial({ color: 0xddd4c6 });
@@ -225,7 +234,7 @@ function buildRoom() {
       keys.add(key);
     }
   }
-  group.add(keys);
+  fallback.add(keys);
 
   const mug = new THREE.Group();
   const cup = new THREE.Mesh(
@@ -245,7 +254,7 @@ function buildRoom() {
   handle.position.set(0.09, 0.08, 0);
   mug.add(cup, coffee, handle);
   mug.position.set(-1.25, 0.84, 0.45);
-  group.add(mug);
+  fallback.add(mug);
 
   const webPts = [];
   const corner = new THREE.Vector3(1.7, 2.6, -1.5);
@@ -257,7 +266,22 @@ function buildRoom() {
     new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(webPts, 3)),
     new THREE.LineBasicMaterial({ color: 0xd9d3c8, transparent: true, opacity: 0.45 }),
   );
-  group.add(web);
+  fallback.add(web);
+
+  loadModel("computer").then((gltf) => {
+    const model = cloneModel(gltf);
+    model.name = "vintage-computer";
+    group.add(model);
+    if (applyScreenTexture(model, crtTex)) {
+      fallback.visible = false;
+      modelStatus.computer = "ready";
+    } else {
+      modelStatus.computer = "no-screen";
+    }
+  }).catch((err) => {
+    modelStatus.computer = "fallback";
+    console.warn("Vintage computer unavailable, using the procedural desk.", err);
+  });
 
   function drawCrt(t) {
     const ctx = crtCtx;
@@ -297,7 +321,7 @@ function buildDigital() {
   const key = new THREE.DirectionalLight(0xffffff, 1.1);
   key.position.set(-4, 10, 6);
   group.add(key);
-  const virusLight = new THREE.PointLight(0xff2d8a, 0, 18, 2);
+  const virusLight = new THREE.PointLight(0x39ff6a, 0, 18, 2);
   virusLight.position.set(0, 8, 0);
   group.add(virusLight);
 
@@ -342,35 +366,74 @@ function buildDigital() {
   const actors = introStory.actors.map((spec) => {
     const dino = createDino();
     dino.group.position.set(spec.home[0], spec.home[1], spec.home[2]);
-    const armMat = new THREE.MeshLambertMaterial({ color: 0x535353 });
-    const arms = [-0.28, 0.28].map((z) => {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.12), armMat);
-      arm.position.set(1.55, 1.45, z);
-      arm.geometry.translate(0.2, 0, 0);
-      dino.group.add(arm);
-      return arm;
-    });
     group.add(dino.group);
-    return { spec, dino, arms, frameT: Math.random() * 2 };
+    return { spec, dino, frameT: Math.random() * 2 };
   });
 
   const virus = new THREE.Group();
-  const virusMat = new THREE.MeshBasicMaterial({ color: 0xff2a86 });
-  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7, 0), virusMat);
+  const bodyGreen = new THREE.MeshBasicMaterial({ color: 0x1fbf55 });
+  const glowGreen = new THREE.MeshBasicMaterial({ color: 0xb6ff5a });
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46, 0), bodyGreen);
   virus.add(core);
-  const shards = [];
-  for (let i = 0; i < 8; i++) {
-    const shard = new THREE.Mesh(
-      new THREE.BoxGeometry(0.25 + (i % 3) * 0.12, 0.18 + (i % 2) * 0.2, 0.22),
-      virusMat,
-    );
-    shard.userData.spin = 0.6 + i * 0.15;
-    shard.position.set(Math.cos(i) * 0.9, Math.sin(i * 1.7) * 0.45, Math.sin(i) * 0.9);
-    virus.add(shard);
-    shards.push(shard);
+  const spikeDirs = [
+    [1, 0.15, 0.1], [-1, 0.1, 0.15], [0.15, 1, 0.05], [0.05, -1, 0.15],
+    [0.2, 0.15, 1], [-0.15, 0.25, -1], [0.7, 0.7, 0.2], [-0.65, 0.55, -0.25],
+    [0.25, -0.55, 0.75], [-0.35, -0.45, 0.7], [0.85, -0.2, 0.45], [-0.2, 0.85, 0.45],
+  ];
+  const spikes = spikeDirs.map((d) => {
+    const dir = new THREE.Vector3(d[0], d[1], d[2]).normalize();
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.62, 5), bodyGreen);
+    spike.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    spike.position.copy(dir).multiplyScalar(0.58);
+    virus.add(spike);
+    return spike;
+  });
+  function oEye(x) {
+    const eye = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.04, 8, 18), glowGreen);
+    eye.position.set(x, 0.1, 0.42);
+    return eye;
   }
+  const eyeL = oEye(-0.16);
+  const eyeR = oEye(0.16);
+  virus.add(eyeL, eyeR);
+  frownLid(eyeL, -1);
+  frownLid(eyeR, 1);
   virus.position.set(0, 14, -1);
   group.add(virus);
+  const trackedEyes = [eyeL, eyeR];
+  const virusFallback = [core, ...spikes, eyeL, eyeR];
+  loadModel("virus").then((gltf) => {
+    const model = cloneModel(gltf);
+    model.name = "virus-model";
+    model.scale.setScalar(1.7);
+    virus.add(model);
+    model.traverse((obj) => {
+      if (obj.name === "Eye_L" || obj.name === "Eye_R") {
+        if (obj.material) obj.material = obj.material.clone();
+        frownLid(obj, obj.name === "Eye_L" ? -1 : 1);
+        trackedEyes.push(obj);
+      }
+    });
+    for (const piece of virusFallback) piece.visible = false;
+    modelStatus.virus = "ready";
+  }).catch((err) => {
+    modelStatus.virus = "fallback";
+    console.warn("Virus model unavailable, using the procedural virus.", err);
+  });
+
+  const cracks = new THREE.Group();
+  const crackMat = new THREE.LineBasicMaterial({ color: 0x7dff6a });
+  for (let i = 0; i < 8; i++) {
+    const angle = (i / 8) * Math.PI * 2;
+    const geo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(Math.cos(angle) * 4.2, (i % 2 ? -0.15 : 0.1), Math.sin(angle) * 3.2),
+    ]);
+    cracks.add(new THREE.Line(geo, crackMat));
+  }
+  cracks.position.set(0, 9.15, -1);
+  cracks.scale.setScalar(0.02);
+  group.add(cracks);
 
   const placed = [];
   for (const spec of [
@@ -400,63 +463,73 @@ function buildDigital() {
     return actor.dino.group.position.clone();
   }
 
-  function tick(t, cam) {
+  let lastT = 0;
+
+  function poseVirus(t, mood) {
+    const rest = mood?.rest || [0, 14, -1];
+    const seen = mood?.seen || [0, 5.4, -1];
+    const shown = mood && mood.id !== "hidden";
+    const drop = shown ? (mood.id === "ominous" ? mood.u * mood.u * (3 - 2 * mood.u) : 1) : 0;
+    const shake = shown ? (mood.shake || 0) : 0;
+    virus.position.set(
+      rest[0] + (seen[0] - rest[0]) * drop + (Math.random() - 0.5) * shake,
+      rest[1] + (seen[1] - rest[1]) * drop + (Math.random() - 0.5) * shake * 0.55,
+      rest[2] + (seen[2] - rest[2]) * drop,
+    );
+    virus.rotation.y = shown ? Math.sin(t * 0.55) * (mood.spin || 0) : 0;
+    const beat = shown ? Math.sin(t * (mood.id === "angry" ? 24 : 2.2)) : 0;
+    virus.scale.setScalar(1 + beat * (mood?.scalePulse || 0));
+    const spread = shown ? (mood.id === "ominous" ? mood.u : 1) * (mood.cracks || 0) : 0;
+    cracks.scale.setScalar(0.02 + spread);
+    const eye = mood?.eye || { intensity: 0, pulse: 0, squash: 1, lids: false, flicker: false };
+    for (const mesh of trackedEyes) styleEye(mesh, eye, t);
+  }
+
+  function tick(t, cam, bubbles = [], mood = null) {
+    const dt = Math.max(0, Math.min(0.05, t - (lastT ?? t)));
+    lastT = t;
+    void dt;
     const panic = t >= 17;
     const running = t >= 23.2;
     virusLight.intensity = panic ? 18 : 0;
     const open = panic ? Math.min(3.2, (t - 17) * 1.6) : 0;
     ceilL.position.x = -3.2 - open;
     ceilR.position.x = 3.2 + open;
-    if (panic) {
-      const drop = Math.min(1, (t - 17) / 1.4);
-      virus.position.y = 14 - drop * 8.5;
-      virus.position.x = Math.sin(t * 3) * 0.35;
-      core.rotation.y += 0.08;
-      core.rotation.x += 0.05;
-      shards.forEach((shard, i) => {
-        shard.rotation.x += 0.04 * shard.userData.spin;
-        shard.rotation.z += 0.03;
-        shard.position.y = Math.sin(t * 6 + i) * 0.25;
-      });
-    } else {
-      virus.position.y = 14;
-    }
+    poseVirus(t, mood);
 
     for (const actor of actors) {
       const home = actor.spec.home;
-      const local = Math.max(0, t - 17);
       actor.frameT += 0.16;
-      actor.dino.setFrame(Math.floor(actor.frameT) % 2 ? "runB" : "runA");
+      actor.dino.setFrame(running || panic ? (Math.floor(actor.frameT) % 2 ? "runB" : "runA") : "idle");
+      const line = bubbles.find((b) => b.speaker === actor.spec.id);
+      const age = line ? line.age : -1;
+      const talking = age >= 0;
+      const gasp = talking && age < 0.22;
+      const blink = (talking && age >= 0.22 && age < 0.4)
+        || (!talking && Math.sin(t * 0.85 + home[0] * 3) > 0.985);
+      const bob = talking ? Math.sin(age * 8) * 0.055 : Math.sin(t * 1.3 + home[2]) * 0.02;
+      const tilt = gasp ? -0.16 : (talking ? Math.sin(age * 4.2) * 0.08 : Math.sin(t * 0.7 + home[0]) * 0.025);
+      const shiver = (talking && (actor.spec.style === "flail" || actor.spec.style === "spin"))
+        || (panic && !talking && !running)
+        ? Math.sin((talking ? age : t) * 34 + home[0]) * 0.04
+        : 0;
+      const hop = talking && (actor.spec.style === "jump" || actor.spec.style === "circle")
+        ? Math.abs(Math.sin(age * 9)) * 0.18
+        : 0;
+      actor.dino.express({
+        blink,
+        widen: gasp,
+        tilt: tilt + shiver,
+        bob,
+        gasp: gasp ? 0.14 : 0,
+        shiver: shiver * 0.6,
+      });
       let x = home[0];
-      let y = 0;
+      let y = hop;
       let z = home[2];
-      let yaw = 0;
-      if (running) {
-        x += (t - 23.2) * 7;
-        actor.dino.setFrame(Math.floor(actor.frameT * 1.4) % 2 ? "runB" : "runA");
-      } else if (panic) {
-        if (actor.spec.style === "jump") y = Math.abs(Math.sin(local * 7)) * 1.35;
-        if (actor.spec.style === "spin") yaw = local * 4.5;
-        if (actor.spec.style === "flail") {
-          yaw = Math.sin(local * 10) * 0.6;
-          actor.dino.group.rotation.z = Math.sin(local * 16) * 0.35;
-          actor.arms.forEach((arm, i) => {
-            arm.rotation.z = Math.sin(local * 18 + i * 2) * 1.3;
-          });
-        } else {
-          actor.dino.group.rotation.z = 0;
-          actor.arms.forEach((arm) => { arm.rotation.z = 0; });
-        }
-        if (actor.spec.style === "bump") x += Math.sin(local * 8) * 0.95;
-        if (actor.spec.style === "circle") {
-          x += Math.cos(local * 2.4) * 1.5;
-          z += Math.sin(local * 2.4) * 1.5;
-          yaw = -local * 2.4 + Math.PI / 2;
-        }
-      }
+      if (running) x += (t - 23.2) * 7;
       actor.dino.group.position.set(x, y, z);
-      if (actor.spec.style !== "flail" || !panic) actor.dino.group.rotation.z = 0;
-      actor.dino.group.rotation.y = yaw;
+      actor.dino.group.rotation.set(0, 0, 0);
     }
 
     const showProps = t >= 18.5;
@@ -488,6 +561,36 @@ function buildDigital() {
   };
 }
 
+function frownLid(eye, side) {
+  const lid = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.3, 0.12),
+    new THREE.MeshBasicMaterial({ color: 0x000000, depthWrite: true, depthTest: true }),
+  );
+  lid.position.set(side * 0.02, 0.055, 0.1);
+  lid.rotation.z = side < 0 ? -0.7 : 0.7;
+  lid.visible = false;
+  lid.renderOrder = 3;
+  eye.add(lid);
+  eye.userData.lid = lid;
+}
+
+function styleEye(eye, eyeState, t) {
+  const pulse = eyeState.pulse ? 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.2)) : 1;
+  const flicker = eyeState.flicker && Math.sin(t * 51 + eye.position.x * 8) > 0.62 ? 0.4 : 1;
+  const level = Math.max(0, (eyeState.intensity || 0) * pulse * flicker);
+  const mat = eye.material;
+  if (mat?.emissive) {
+    if (!mat.userData.baseEmissive) mat.userData.baseEmissive = mat.emissive.clone();
+    mat.emissive.copy(mat.userData.baseEmissive);
+    mat.emissiveIntensity = Math.max(0.02, level);
+  } else if (mat?.color) {
+    const glow = Math.max(0.12, Math.min(1, level));
+    mat.color.setRGB(0.55 * glow, glow, 0.45 * glow);
+  }
+  eye.scale.y = eyeState.squash ?? 1;
+  if (eye.userData.lid) eye.userData.lid.visible = !!eyeState.lids;
+}
+
 function makeBubble() {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -507,13 +610,13 @@ function paintBubble(sprite, bubble) {
   const canvas = sprite.userData.canvas;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = bubble.glitch ? "rgba(40,0,24,0.92)" : "rgba(0,0,0,0.82)";
+  ctx.fillStyle = bubble.glitch ? "rgba(4,28,12,0.92)" : "rgba(0,0,0,0.82)";
   roundRect(ctx, 8, 18, 496, 112, 12);
   ctx.fill();
-  ctx.strokeStyle = bubble.glitch ? "#ff4d9a" : "#ffffff";
+  ctx.strokeStyle = bubble.glitch ? "#7dff6a" : "#ffffff";
   ctx.lineWidth = 6;
   ctx.stroke();
-  ctx.fillStyle = bubble.glitch ? "#ffd0e6" : "#ffffff";
+  ctx.fillStyle = bubble.glitch ? "#d8ffc8" : "#ffffff";
   ctx.font = "28px 'Press Start 2P', monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";

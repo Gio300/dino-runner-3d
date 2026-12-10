@@ -51,6 +51,40 @@ function activeBubbles(story, t) {
   }));
 }
 
+/** Active named virus mood, plus how far through that mood we are (0..1). */
+export function virusAt(story, t) {
+  const spec = story.virus;
+  if (!spec?.states?.length) return null;
+  let state = spec.states[0];
+  let next = null;
+  for (let i = 0; i < spec.states.length; i++) {
+    if (t >= spec.states[i].t) {
+      state = spec.states[i];
+      next = spec.states[i + 1] || null;
+    }
+  }
+  const end = next ? next.t : story.duration;
+  const span = Math.max(0.001, end - state.t);
+  const age = Math.max(0, t - state.t);
+  return {
+    id: state.id,
+    t: state.t,
+    age,
+    u: Math.min(1, age / span),
+    eye: state.eye,
+    spin: state.spin,
+    shake: state.shake,
+    scalePulse: state.scalePulse,
+    cracks: state.cracks,
+    rest: spec.rest,
+    seen: spec.seen,
+  };
+}
+
+function activeCues(story, t) {
+  return (story.audio?.cues || []).filter((cue) => t >= cue.t && t < cue.t + cue.dur);
+}
+
 /** Everything a renderer needs for one instant. Pure. */
 export function snapshotAt(story, t) {
   const time = Math.max(0, t);
@@ -60,6 +94,8 @@ export function snapshotAt(story, t) {
     camera: cameraAt(story, time),
     caption: activeCaption(story, time),
     bubbles: activeBubbles(story, time),
+    virus: virusAt(story, time),
+    cues: activeCues(story, time),
     done: time >= story.duration,
   };
 }

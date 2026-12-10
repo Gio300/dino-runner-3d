@@ -8,6 +8,7 @@ import { createBuild } from "./build.js";
 import { createDino } from "./dino.js";
 import { createRunner } from "./runner.js";
 import { cactusHitReport } from "./props.js";
+import { modelStatus } from "./assets.js";
 import { loadHi, loadIntro, saveHi, saveIntro } from "./storage.js";
 import { createCutscene } from "./cutscene/stage.js";
 import { MAT } from "./voxels.js";
@@ -630,6 +631,7 @@ export function createGame(canvas, hooks) {
   camera.position.set(4, 4, 10);
   look.set(2, 1, 0);
 
+  canvas.userData.modelStatus = modelStatus;
   canvas.userData.cutscene = {
     seek: (t) => cutscene.seek(t),
     skip: () => cutscene.skip(),

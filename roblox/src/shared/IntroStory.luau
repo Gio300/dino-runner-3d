@@ -73,13 +73,51 @@ local IntroStory = {
 		{ id = "b4", speaker = "dot", t = 19.2, dur = 2.2, text = "I just respawned!" },
 		{ id = "b5", speaker = "zip", t = 19.8, dur = 1.8, text = "RUN!!" },
 		{ id = "b6", speaker = "skip", t = 20.4, dur = 1.6, text = "AAAH!" },
-		{ id = "v1", speaker = "virus", t = 17.6, dur = 2.3, glitch = true, text = "FINALLY... AN UNATTENDED MACHINE." },
-		{ id = "v2", speaker = "virus", t = 20.0, dur = 2.2, glitch = true, text = "I WILL CORRUPT EVERY BYTE." },
-		{ id = "v3", speaker = "virus", t = 22.3, dur = 2.6, glitch = true, text = "THIS COMPUTER IS MINE. PREPARE FOR DELETION." },
+		{ id = "v1", speaker = "virus", t = 19.7, dur = 2.1, glitch = true, text = "FINALLY... AN UNATTENDED MACHINE." },
+		{ id = "v2", speaker = "virus", t = 21.5, dur = 2.0, glitch = true, text = "I WILL CORRUPT EVERY BYTE." },
+		{ id = "v3", speaker = "virus", t = 23.2, dur = 2.4, glitch = true, text = "THIS COMPUTER IS MINE. PREPARE FOR DELETION." },
+	},
+	-- Named moods. Renderers map id + eye fields. ominous is the break-in;
+	-- angry starts once the virus has seen the dinosaurs, then the speech bubbles.
+	virus = {
+		rest = { 0, 14, -1 },
+		seen = { 0, 5.4, -1 },
+		states = {
+			{
+				id = "hidden",
+				t = 0,
+				eye = { intensity = 0, pulse = 0, squash = 1, lids = false, flicker = false },
+				spin = 0,
+				shake = 0,
+				scalePulse = 0,
+				cracks = 0,
+			},
+			{
+				id = "ominous",
+				t = 17,
+				eye = { intensity = 0.28, pulse = 0.6, squash = 1, lids = false, flicker = false },
+				spin = 0.28,
+				shake = 0,
+				scalePulse = 0,
+				cracks = 1,
+			},
+			{
+				id = "angry",
+				t = 19.55,
+				eye = { intensity = 1.7, pulse = 0, squash = 0.55, lids = true, flicker = true },
+				spin = 0.08,
+				shake = 0.09,
+				scalePulse = 0.07,
+				cracks = 1,
+			},
+		},
 	},
 	audio = {
 		bpm = 84,
 		loopBeats = 8,
+		cues = {
+			{ id = "rumble", t = 17, dur = 9, wave = "sawtooth", midi = 34, gain = 0.055 },
+		},
 		tracks = {
 			{
 				id = "bass",
