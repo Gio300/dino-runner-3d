@@ -4,6 +4,10 @@ A browser game: the Chrome offline dinosaur, rebuilt as a gray voxel T-rex runni
 
 Play it here once GitHub Pages is on: **[https://gio300.github.io/dino-runner-3d/](https://gio300.github.io/dino-runner-3d/)**
 
+## Roblox
+
+A playable Roblox port lives in [`roblox/`](roblox/README.md). Open `roblox/DinoRunner3D.rbxlx` in Roblox Studio and press Play, or serve the Rojo project. It is a private draft and is not published.
+
 ## Play
 
 This is a static site (no build step). ES modules need a local server — opening the file directly will not load the game.

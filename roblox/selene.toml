@@ -1,0 +1,7 @@
+std = "roblox"
+
+[lints]
+unused_variable = "warn"
+shadowing = "allow"
+mixed_table = "allow"
+if_same_then_else = "allow"
