@@ -710,6 +710,76 @@ body.desktop .bar.top { padding-left: 150px; }
 
 #flash.on { animation: flash 0.35s linear; }
 
+#cutscene {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: auto;
+}
+
+#btn-skip {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 7;
+}
+
+#cutscene-caption {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  bottom: 10%;
+  margin: 0;
+  font-size: clamp(10px, 2.4vw, 14px);
+  line-height: 1.75;
+  text-shadow: var(--glow);
+  pointer-events: none;
+}
+
+#tutorial-prompt {
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: min(520px, 88%);
+  padding: 10px 14px;
+  border: 2px solid #fff;
+  background: rgba(0, 0, 0, 0.72);
+  font-family: var(--pixel);
+  font-size: clamp(9px, 2.2vw, 12px);
+  line-height: 1.6;
+  text-align: center;
+  text-shadow: var(--glow);
+  box-shadow: var(--glow);
+  z-index: 6;
+  pointer-events: none;
+}
+
+#glitch-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 2px, rgba(255, 40, 140, 0.18) 2px 3px),
+    linear-gradient(90deg, rgba(255, 0, 80, 0.18), transparent 40%, rgba(0, 255, 255, 0.16));
+  mix-blend-mode: screen;
+}
+
+#cutscene.glitching ~ #glitch-overlay,
+#glitch-overlay.on {
+  opacity: 0.85;
+  animation: glitchShift 0.18s steps(2) infinite;
+}
+
+@keyframes glitchShift {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(-3px, 1px); }
+  100% { transform: translate(3px, -1px); }
+}
+
 @keyframes flash {
   from { opacity: 0.85; }
   to { opacity: 0; }

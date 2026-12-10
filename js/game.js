@@ -8,7 +8,8 @@ import { createBuild } from "./build.js";
 import { createDino } from "./dino.js";
 import { createRunner } from "./runner.js";
 import { cactusHitReport } from "./props.js";
-import { loadHi, saveHi } from "./storage.js";
+import { loadHi, loadIntro, saveHi, saveIntro } from "./storage.js";
+import { createCutscene } from "./cutscene/stage.js";
 import { MAT } from "./voxels.js";
 import { createWorld } from "./world.js";
 
@@ -78,6 +79,15 @@ export function createGame(canvas, hooks) {
   MAT.eye.toneMapped = false;
 
   const audio = createAudio();
+  let tutorialOn = false;
+  let introBusy = false;
+  const cutscene = createCutscene({
+    renderer,
+    isMuted: () => audio.muted,
+    onCaption: (text, phase) => hooks.onCaption?.(text, phase),
+    onPrompt: (text) => hooks.onPrompt?.(text),
+    onDone: () => finishIntro(),
+  });
   const dino = createDino();
   scene.add(dino.group);
   const world = createWorld(scene);
@@ -196,6 +206,7 @@ export function createGame(canvas, hooks) {
       composer.setPixelRatio(pr);
       composer.setSize(w, h);
     }
+    cutscene.resize(w, h);
   }
 
   function jumpKeysDown() {
@@ -220,7 +231,35 @@ export function createGame(canvas, hooks) {
     orbit.markYaw = followYaw;
   }
 
+  function wantsIntro() {
+    const prefs = loadIntro();
+    return prefs.replay || !prefs.seen;
+  }
+
+  function beginIntro() {
+    introBusy = false;
+    tutorialOn = false;
+    mode = "intro";
+    hooks.onMode("intro", { hi, course: "endless" });
+    cutscene.start();
+  }
+
+  function finishIntro() {
+    if (introBusy) return;
+    introBusy = true;
+    const prefs = loadIntro();
+    saveIntro({ seen: true, replay: prefs.replay });
+    cutscene.stop();
+    startEndless(false);
+    cutscene.beginTutorial();
+    tutorialOn = true;
+  }
+
   function startEndless(fromMenu) {
+    if (fromMenu && wantsIntro()) {
+      beginIntro();
+      return;
+    }
     build.setActive(false);
     const startX = fromMenu ? anchor.x : 0;
     runner.resetEndless(startX, fromMenu);
@@ -518,6 +557,13 @@ export function createGame(canvas, hooks) {
       hooks.onMode("menu", { hi });
     }
 
+    if (mode === "intro") {
+      cutscene.update(dt);
+      cutscene.render();
+      requestAnimationFrame(tick);
+      return;
+    }
+
     if (mode === "menu") {
       anchor.x += PHYSICS.menuSpeed * dt;
       anchor.y = 0;
@@ -562,6 +608,16 @@ export function createGame(canvas, hooks) {
       build.refreshHover(camera);
     }
 
+    if (tutorialOn && mode === "play") {
+      cutscene.updateTutorial(dt, {
+        steer: () => input.steer() !== 0,
+        jump: () => anchor.y > 0.5,
+        duck: () => input.ducking(),
+        boost: () => input.boosting(),
+        camera: () => orbit.dragging || Math.abs(orbit.yaw) > 0.08 || Math.abs(orbit.pitch) > 0.05,
+      });
+    }
+
     frameCamera(dt);
     if (mode === "build") build.refreshHover(camera);
     if (composer) composer.render();
@@ -574,6 +630,11 @@ export function createGame(canvas, hooks) {
   camera.position.set(4, 4, 10);
   look.set(2, 1, 0);
 
+  canvas.userData.cutscene = {
+    seek: (t) => cutscene.seek(t),
+    skip: () => cutscene.skip(),
+    snapshot: () => cutscene.snapshot(),
+  };
   canvas.userData.hitReport = cactusHitReport();
   canvas.userData.getState = () => {
     const s = runner.state;
@@ -633,6 +694,15 @@ export function createGame(canvas, hooks) {
 
   return {
     startEndless: () => startEndless(mode === "menu"),
+    skipIntro() {
+      if (mode === "intro") cutscene.skip();
+    },
+    replayIntro() {
+      const prefs = loadIntro();
+      const replay = !prefs.replay;
+      saveIntro({ seen: prefs.seen, replay });
+      return replay;
+    },
     startCustom,
     openMenu: () => openMenu(mode === "build"),
     openBuild,

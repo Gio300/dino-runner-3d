@@ -1,6 +1,6 @@
 import { PROPS } from "./config.js";
 import { createGame } from "./game.js";
-import { loadDisplay, saveDisplay } from "./storage.js";
+import { loadDisplay, loadIntro, saveDisplay, saveIntro } from "./storage.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -71,6 +71,12 @@ try {
       show(hud, playing);
       show(pause, mode === "pause");
       show(over, mode === "over");
+      show($("cutscene"), mode === "intro");
+      if (mode !== "intro") {
+        $("cutscene").classList.remove("glitching");
+        $("glitch-overlay").classList.remove("on");
+      }
+      if (mode !== "play") show($("tutorial-prompt"), false);
       show($("play-actions"), mode !== "build");
       show($("build-actions"), mode === "build");
       $("btn-pause").textContent = mode === "pause" ? "RESUME" : "PAUSE";
@@ -106,6 +112,15 @@ try {
       show(help, false);
       if (helpFrom === "menu") show(menu, true);
     },
+    onCaption(text, phase) {
+      $("cutscene-caption").textContent = text || "";
+      $("cutscene").classList.toggle("glitching", phase === "virus" || phase === "asteroid");
+      $("glitch-overlay").classList.toggle("on", phase === "virus" || phase === "asteroid");
+    },
+    onPrompt(text) {
+      $("tutorial-prompt").textContent = text || "";
+      show($("tutorial-prompt"), !!text && document.body.dataset.mode === "play");
+    },
   });
 
   function wire(id, fn) {
@@ -116,6 +131,16 @@ try {
   }
 
   wire("btn-play", () => game.startEndless());
+  $("btn-skip").addEventListener("click", (event) => {
+    event.stopPropagation();
+    game.unlockAudio();
+    game.skipIntro();
+  });
+  $("cutscene").addEventListener("pointerdown", (event) => {
+    if (event.target.closest("#btn-skip")) return;
+    game.unlockAudio();
+    game.skipIntro();
+  });
   wire("btn-build", () => game.openBuild());
   wire("btn-help", () => {
     helpFrom = "menu";
@@ -281,6 +306,19 @@ try {
     display.fullscreen = !display.fullscreen;
     saveDisplay(display);
     applyDisplay();
+  });
+
+  function paintReplay() {
+    const on = loadIntro().replay;
+    const button = $("btn-replay-intro");
+    button.classList.toggle("lit", on);
+    button.textContent = on ? "REPLAY INTRO: ON" : "REPLAY INTRO: OFF";
+  }
+  paintReplay();
+  $("btn-replay-intro").addEventListener("click", () => {
+    const prefs = loadIntro();
+    saveIntro({ seen: prefs.seen, replay: !prefs.replay });
+    paintReplay();
   });
 
   if (window.ResizeObserver) {
