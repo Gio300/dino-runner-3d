@@ -12,10 +12,12 @@ Everything is procedural, so any model can be regenerated or tweaked by editing 
 | `make_screen_tex.py` | fake CRT screen image used only for the hero render |
 | `quantize_previews.py` | shrinks previews to 256-color PNG for git |
 | `inspect_glb.py` | prints materials / nodes / attributes / animations of a .glb |
+| `glb_to_gltf.py` | makes the text-only embedded `.gltf` twin of a `.glb` |
+| `decode_b64.sh` | decodes `assets/_b64/**/*.b64` into the real binary files |
 | `regen.sh` | runs all of the above |
 
 ```bash
-BLENDER=/path/to/blender-4.2/blender DINO_BLENDER_OUT=./blender-out ./tools/blender/regen.sh
+BLENDER=/path/to/blender-4.2/blender DINO_BLENDER_OUT=./blender-out bash tools/blender/regen.sh
 # models -> blender-out/models/*.glb, previews -> blender-out/previews/*.png
 ```
 
