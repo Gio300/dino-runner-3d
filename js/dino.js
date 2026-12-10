@@ -62,14 +62,23 @@ export function createDino() {
   };
 }
 
-export function dinoBox(dino, x, y) {
+/**
+ * Oriented hitbox in world space. Local +X is the dino's nose; yaw 0 runs toward +X.
+ * @returns {{cx:number,cz:number,yaw:number,hx:number,hz:number,minY:number,maxY:number}}
+ */
+export function dinoObb(dino, x, y, z, yaw) {
   const h = dino.hitbox();
+  const lcx = (h.minX + h.maxX) / 2;
+  const lcz = (h.minZ + h.maxZ) / 2;
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
   return {
-    minX: x + h.minX,
-    maxX: x + h.maxX,
+    cx: x + lcx * c - lcz * s,
+    cz: z + lcx * s + lcz * c,
+    yaw,
+    hx: (h.maxX - h.minX) / 2,
+    hz: (h.maxZ - h.minZ) / 2,
     minY: y + h.minY,
     maxY: y + h.maxY,
-    minZ: h.minZ,
-    maxZ: h.maxZ,
   };
 }

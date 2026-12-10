@@ -12,7 +12,7 @@ const gridVertex = /* glsl */ `
 
 const gridFragment = /* glsl */ `
   varying vec3 vW;
-  uniform float uFocusX;
+  uniform vec2 uFocus;
   void main() {
     vec2 p = vW.xz;
     vec2 f = abs(fract(p - 0.5) - 0.5);
@@ -24,10 +24,9 @@ const gridFragment = /* glsl */ `
     vec2 mfw = max(fwidth(m), vec2(0.0001));
     float major = 1.0 - min(min(mf.x / mfw.x, mf.y / mfw.y), 1.0);
 
-    float lane = 1.0 - smoothstep(0.0, 0.04, abs(abs(p.y) - 1.12));
-    float dist = length(vec2(p.x - uFocusX, p.y));
-    float fade = smoothstep(68.0, 12.0, dist);
-    vec3 col = vec3(minor * 0.28 + major * 0.9 + lane * 0.65) * fade;
+    float dist = length(p - uFocus);
+    float fade = smoothstep(90.0, 14.0, dist);
+    vec3 col = vec3(minor * 0.28 + major * 0.9) * fade;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -54,37 +53,45 @@ export function createWorld(scene) {
   root.name = "stage";
   scene.add(root);
 
-  const uniforms = { uFocusX: { value: 0 } };
+  const uniforms = { uFocus: { value: new THREE.Vector2() } };
   const floorMat = new THREE.ShaderMaterial({
     uniforms,
     vertexShader: gridVertex,
     fragmentShader: gridFragment,
   });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(220, 160), floorMat);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.02;
   floor.raycast = () => {};
   root.add(floor);
 
   const pillars = [];
-  for (let i = 0; i < 16; i++) {
+  const pillarCols = 5;
+  const pillarRows = 4;
+  const pillarSpanX = 26 * pillarCols;
+  const pillarSpanZ = 24 * pillarRows;
+  for (let i = 0; i < pillarCols * pillarRows; i++) {
     const h = 2.5 + (i % 5) * 1.3;
     const p = makePillar(h);
-    p.userData.z = (i % 2 === 0 ? -1 : 1) * (4.5 + (i % 4) * 2.4);
-    p.userData.span = 96;
-    p.userData.offset = i * 6;
+    const cx = i % pillarCols;
+    const cz = Math.floor(i / pillarCols);
+    p.userData.ox = cx * 26;
+    p.userData.oz = cz * 24 - pillarSpanZ * 0.5;
+    p.userData.spanX = pillarSpanX;
+    p.userData.spanZ = pillarSpanZ;
     root.add(p);
     pillars.push(p);
   }
 
   const rings = [];
-  for (let i = 0; i < 6; i++) {
+  const ringSpan = 108;
+  for (let i = 0; i < 8; i++) {
     const r = makeRing();
-    r.userData.z = (i % 2 === 0 ? -1 : 1) * (8 + i);
+    r.userData.ox = (i % 4) * 28;
+    r.userData.oz = Math.floor(i / 4) * 36 - 18;
     r.userData.y = 3.2 + (i % 3) * 1.4;
-    r.userData.span = 120;
-    r.userData.offset = 20 + i * 18;
-    r.userData.spin = 0.3 + i * 0.1;
+    r.userData.span = ringSpan;
+    r.userData.spin = 0.3 + i * 0.08;
     root.add(r);
     rings.push(r);
   }
@@ -109,30 +116,35 @@ export function createWorld(scene) {
   ring.raycast = () => {};
   root.add(ring);
 
-  function wrapX(offset, span, focus) {
+  function wrap(offset, span, focus) {
     const rel = (((offset - focus) % span) + span) % span;
-    return focus - span * 0.35 + rel;
+    return focus - span * 0.5 + rel;
   }
 
   return {
     root,
-    /** @param {{x:number,y:number,onGround:boolean,speed:number,alive:boolean}} dino */
+    /** @param {{x:number,y:number,z?:number,yaw?:number,onGround:boolean,speed:number,alive:boolean}} dino */
     update(dino, dt) {
-      uniforms.uFocusX.value = dino.x;
+      const z = dino.z || 0;
+      const yaw = dino.yaw || 0;
+      const fx = Math.cos(yaw);
+      const fz = Math.sin(yaw);
+      uniforms.uFocus.value.set(dino.x, z);
       floor.position.x = dino.x;
+      floor.position.z = z;
       for (const p of pillars) {
-        p.position.x = wrapX(p.userData.offset, p.userData.span, dino.x);
-        p.position.z = p.userData.z;
+        p.position.x = wrap(p.userData.ox, p.userData.spanX, dino.x);
+        p.position.z = wrap(p.userData.oz, p.userData.spanZ, z);
       }
       for (const r of rings) {
-        r.position.x = wrapX(r.userData.offset, r.userData.span, dino.x);
+        r.position.x = wrap(r.userData.ox, r.userData.span, dino.x);
         r.position.y = r.userData.y;
-        r.position.z = r.userData.z;
+        r.position.z = wrap(r.userData.oz, r.userData.span, z);
         r.rotation.y += dt * r.userData.spin;
         r.rotation.x += dt * r.userData.spin * 0.35;
       }
-      ring.position.x = dino.x + 1.55;
-      ring.position.z = 0;
+      ring.position.x = dino.x + fx * 1.55;
+      ring.position.z = z + fz * 1.55;
       ring.visible = dino.onGround && dino.alive;
       const scale = 1 + Math.min(dino.speed, 18) * 0.012;
       ring.scale.set(scale, scale, 1);
@@ -142,12 +154,15 @@ export function createWorld(scene) {
         if (m.life <= 0) {
           if (dino.onGround && dino.alive && dino.speed > 1 && Math.random() < 0.55) {
             m.life = 0.25 + Math.random() * 0.25;
-            m.x = dino.x + 0.4 + Math.random() * 0.6;
+            const back = 0.35 + Math.random() * 0.55;
+            const side = (Math.random() - 0.5) * 0.45;
+            m.x = dino.x - fx * back - fz * side;
             m.y = 0.08 + Math.random() * 0.2;
-            m.z = (Math.random() - 0.5) * 0.5;
-            m.vx = -dino.speed * 0.15 - Math.random();
+            m.z = z - fz * back + fx * side;
+            const kick = dino.speed * 0.15 + Math.random();
+            m.vx = -fx * kick;
             m.vy = 0.4 + Math.random() * 0.8;
-            m.vz = (Math.random() - 0.5) * 0.4;
+            m.vz = -fz * kick;
           }
           continue;
         }

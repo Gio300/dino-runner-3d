@@ -220,7 +220,6 @@ try {
       }
       if (!first) return;
       if (dir === "up") game.pressJump(true);
-      if (dir === "right") game.setBoost(true);
       if (dir === "down") game.setDuck(true);
     };
     const start = (event) => {
@@ -228,15 +227,18 @@ try {
       game.unlockAudio();
       button.setPointerCapture?.(event.pointerId);
       pulse(true);
+      const playing = document.body.dataset.mode !== "build";
       if (dir === "down") game.setDuck(true);
-      if (dir === "right" && document.body.dataset.mode !== "build") game.setBoost(true);
+      if (playing && dir === "left") game.setSteer(-1, true);
+      if (playing && dir === "right") game.setSteer(1, true);
       timer = setInterval(() => pulse(false), 150);
     };
     const end = () => {
       clearInterval(timer);
       if (dir === "up") game.pressJump(false);
       if (dir === "down") game.setDuck(false);
-      if (dir === "right") game.setBoost(false);
+      if (dir === "left") game.setSteer(-1, false);
+      if (dir === "right") game.setSteer(1, false);
     };
     button.addEventListener("pointerdown", start);
     button.addEventListener("pointerup", end);

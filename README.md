@@ -22,11 +22,13 @@ Three.js is loaded from a CDN. The high score and any track you save live in `lo
 
 ### Endless run
 
-The dino runs by itself. Speed climbs. Score is distance. Your best is kept on this device.
+The dino runs by itself along whatever direction it is facing. Left and right steer that heading, the way Temple Run turns, instead of hopping between lanes. Speed climbs. Score is distance. Your best is kept on this device.
 
-- **Jump** — Space, W, Up arrow, tap the screen, the big JUMP button, or D-pad up. Let go early for a short hop.
+- **Steer** — A, D, Left arrow, Right arrow, or hold D-pad left/right. Holding keeps turning. The ground is an endless neon grid that recenters on the dino.
+- **Camera** — drag on the game screen (mouse or touch) to orbit yaw and pitch. The view still follows behind the dino. After you turn, the manual offset eases back behind the new heading once the drag has been idle for about a second and a half.
+- **Jump** — Space, W, Up arrow, tap the screen, the big JUMP button, or D-pad up. Let go early for a short hop. A drag does not jump.
 - **Duck / slide** — S, Down arrow, hold DUCK, or D-pad down. Duck under low pterodactyls. Run under the high ones. Ducking in the air drops you faster.
-- **Run / boost** — hold Shift, RUN, or D-pad right to sprint.
+- **Run / boost** — hold Shift or RUN to sprint.
 - **Pause** — P, Esc, or PAUSE.
 
 On a phone the game sits in a handheld frame: title on the top and bottom, OFF/ON and SOUND on the top bar, and a control deck under the screen (D-pad plus JUMP, DUCK/SLIDE, and RUN/BOOST). Build mode swaps those for PLACE and ERASE; the D-pad pans the track and changes height.
