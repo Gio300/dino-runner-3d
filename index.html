@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#d7dbe1" />
+  <meta name="description" content="Dino Runner 3D — a neon, world-building spin-off of the Chrome dinosaur game." />
+  <title>Dino Runner 3D</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body data-size="large">
+  <div id="device">
+    <header class="topline">
+      <div class="power" role="group" aria-label="Power">
+        <button id="power-off" type="button">OFF</button>
+        <button id="power-on" type="button" class="lit">ON</button>
+      </div>
+      <p class="top-title">DINO RUNNER 3D</p>
+      <button id="btn-sound-top" type="button">SOUND</button>
+    </header>
+
+    <div id="bezel">
+      <div id="screen">
+        <div id="stage">
+          <canvas id="view" aria-label="Dino Runner 3D"></canvas>
+          <div id="vignette"></div>
+          <div id="ui">
+            <button id="btn-sound" type="button" aria-pressed="false">SND</button>
+            <button id="btn-settings-desk" type="button">SET</button>
+
+            <div id="hud" class="hidden">
+              <p class="scores"><span>HI <span id="hi">00000</span></span><span id="score">00000</span></p>
+            </div>
+
+            <section id="menu" class="panel">
+              <p class="eyebrow">NEON RUNNER</p>
+              <h1>DINO<br />RUNNER<br />3D</h1>
+              <p class="tag">Build a track. Run it in 3D.</p>
+              <div class="actions-menu">
+                <button id="btn-play" type="button">PLAY</button>
+                <button id="btn-build" type="button">BUILD MODE</button>
+                <button id="btn-help" type="button">CONTROLS</button>
+              </div>
+              <p class="hi-line">HI <span id="menu-hi">00000</span></p>
+            </section>
+
+            <section id="help" class="panel hidden">
+              <p class="eyebrow">HOW TO PLAY</p>
+              <h2>CONTROLS</h2>
+              <ul>
+                <li><b>JUMP</b> Space, W, Up, or the big button</li>
+                <li><b>DUCK / SLIDE</b> S, Down, or hold DUCK</li>
+                <li><b>RUN / BOOST</b> hold Shift or RUN</li>
+                <li>D-pad does the same: up, down, right</li>
+                <li>Release jump early for a short hop</li>
+                <li>P or Esc pauses</li>
+              </ul>
+              <h2>BUILD</h2>
+              <ul>
+                <li>PLACE drops the selected block</li>
+                <li>ERASE, or right click, removes</li>
+                <li>D-pad pans and changes height</li>
+                <li>Center lane is the run. Sides are scenery.</li>
+              </ul>
+              <button id="btn-help-close" type="button">BACK</button>
+            </section>
+
+            <section id="over" class="panel hidden">
+              <p class="eyebrow">RUN OVER</p>
+              <h2>GAME OVER</h2>
+              <p id="over-best" class="best hidden">NEW BEST</p>
+              <p id="over-score" class="big">00000</p>
+              <p id="over-hi" class="hi-line">HI 00000</p>
+              <div class="actions-menu">
+                <button id="btn-retry" type="button">RETRY</button>
+                <button id="btn-over-build" type="button" class="hidden">EDIT TRACK</button>
+                <button id="btn-over-menu" type="button">MENU</button>
+              </div>
+            </section>
+
+            <section id="pause" class="panel hidden">
+              <h2>PAUSED</h2>
+              <div class="actions-menu">
+                <button id="btn-resume" type="button">RESUME</button>
+                <button id="btn-pause-menu" type="button">MENU</button>
+              </div>
+            </section>
+
+            <section id="build" class="hidden">
+              <div class="bar top">
+                <button id="btn-build-menu" type="button">MENU</button>
+                <button id="btn-build-play" type="button">PLAY</button>
+                <button id="btn-save" type="button">SAVE</button>
+                <button id="btn-load" type="button">LOAD</button>
+                <button id="btn-clear" type="button">CLEAR</button>
+                <span id="build-meta">0 BLOCKS</span>
+              </div>
+              <p id="build-hint">PLACE · ERASE · D-PAD PANS · CENTER LANE IS THE RUN</p>
+              <div class="bar bottom">
+                <div id="tools" class="tools"></div>
+                <div class="heights">
+                  <button id="btn-height-down" type="button">−</button>
+                  <span id="height-label">GROUND</span>
+                  <button id="btn-height-up" type="button">+</button>
+                </div>
+              </div>
+            </section>
+
+            <p id="toast" role="status"></p>
+            <div id="flash"></div>
+          </div>
+        </div>
+
+        <section id="touch-panel" aria-label="Touch controls">
+          <div class="tp-top">
+            <button id="btn-pause" type="button" class="pad-quiet">PAUSE</button>
+            <p class="tp-title">TOUCH CONTROLS</p>
+            <button id="btn-settings" type="button" class="pad-quiet">SET</button>
+            <button id="btn-sound-pad" type="button" class="pad-quiet icon-btn" aria-label="Sound">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4zm11.5 3a3.5 3.5 0 0 0-1.5-2.9v5.8A3.5 3.5 0 0 0 15.5 12z"/></svg>
+            </button>
+          </div>
+          <div class="tp-main">
+            <div class="dpad" id="dpad">
+              <button type="button" class="dp up" data-dir="up" aria-label="Up"></button>
+              <button type="button" class="dp left" data-dir="left" aria-label="Left"></button>
+              <button type="button" class="dp right" data-dir="right" aria-label="Right"></button>
+              <button type="button" class="dp down" data-dir="down" aria-label="Down"></button>
+              <span class="dp mid"></span>
+            </div>
+            <div class="action-pad" id="play-actions">
+              <button id="btn-jump" type="button" class="round jump">JUMP</button>
+              <button id="btn-duck" type="button" class="round duck"><span>DUCK</span><small>SLIDE</small></button>
+              <button id="btn-boost" type="button" class="round boost"><span>RUN</span><small>BOOST</small></button>
+            </div>
+            <div class="action-pad hidden" id="build-actions">
+              <button id="btn-place" type="button" class="round place">PLACE</button>
+              <button id="btn-erase-pad" type="button" class="round erase">ERASE</button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <p class="bezel-label">DINO RUNNER <b>3D</b></p>
+    </div>
+  </div>
+
+  <div id="screen-off" class="hidden">
+    <p>SCREEN OFF</p>
+    <button id="power-on-2" type="button">ON</button>
+  </div>
+
+  <section id="settings" class="sheet hidden" role="dialog" aria-labelledby="settings-title">
+    <p class="sheet-kicker">HANDHELD</p>
+    <h2 id="settings-title">SETTINGS</h2>
+    <p class="sheet-copy">Screen size changes the play area when the buttons sit underneath. Fullscreen fills the display and floats the buttons on top.</p>
+    <p class="sheet-label">SCREEN SIZE</p>
+    <div class="size-row" id="size-row">
+      <button type="button" data-size="small">SMALL</button>
+      <button type="button" data-size="medium">MEDIUM</button>
+      <button type="button" data-size="large">LARGE</button>
+    </div>
+    <button id="btn-fullscreen" type="button" class="sheet-wide">FULLSCREEN</button>
+    <button id="btn-settings-close" type="button" class="sheet-wide ghost">CLOSE</button>
+  </section>
+
+  <p id="boot">LOADING</p>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
