@@ -1,100 +1,99 @@
-"""virus.glb - evil glitchy virus: spiky faceted core, floating shards, angular glowing face.
-Faces Blender -Y  ==  +Z in Three.js. Origin = center of the core.
-Mesh names: VirusCore (spiky body, 2 materials), Eye_L/Eye_R, Brow_L/Brow_R, Mouth, Teeth, Shard_1..6, GlitchBar_1..3
+"""virus.glb - toxic-green virus: smooth low-faceted core, 12 evenly spaced cone spikes (icosahedron vertices,
+oriented so a triangular FACE points at the front, so no spike sits on the face), two solid glowing "O" eyes.
+No mouth, no teeth, no brows, no shards, no glitch bars.
+Faces Blender -Y == +Z in Three.js. Origin = center of the core.
+Node hierarchy: Virus (empty) > VirusCore, VirusSpikes, Eye_L, Eye_R
+Materials: VirusCore (toxic green), VirusSpike (brighter green emissive), VirusEye (green-white emissive ring)
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
+from common import _merge
+from mathutils import Quaternion
 
 reset()
-random.seed(11)
 
-M_CORE = mat("VirusCore", "#ff1fa8", rough=0.35, emit="#ff1fa8", emit_strength=1.1)
-M_SPIKE = mat("VirusSpike", "#2b0714", rough=0.4, metal=0.4, emit="#ff1030", emit_strength=0.35)
-M_EYE = mat("VirusEye", "#ffdd33", rough=0.3, emit="#ff5a1f", emit_strength=5.0)
-M_VOID = mat("VirusVoid", "#050005", rough=0.9)
-M_TEETH = mat("VirusTeeth", "#ffd0e6", rough=0.3, emit="#ff7ac8", emit_strength=1.6)
-M_SHARD = mat("VirusShard", "#ff2bd6", rough=0.3, emit="#ff2bd6", emit_strength=2.5)
-M_SHARD2 = mat("VirusShardCyan", "#22e8ff", rough=0.3, emit="#22e8ff", emit_strength=2.0)
-M_BAR = mat("VirusGlitchBar", "#ffffff", rough=0.5, emit="#ff4060", emit_strength=1.8)
+M_CORE = mat("VirusCore", "#3bd23a", rough=0.35, emit="#2fd62f", emit_strength=0.7)
+M_SPIKE = mat("VirusSpike", "#6dff4a", rough=0.3, emit="#7dff55", emit_strength=1.4)
+M_EYE = mat("VirusEye", "#eaffea", rough=0.25, emit="#dcffe0", emit_strength=1.3)
 
 root = empty("Virus")
+FRONT = Vector((0, -1, 0))
+R_CORE = 0.5
 
-# ---- spiky faceted core ----
+# ---- core: low-faceted sphere ----
 bm = new_bm()
-bmesh.ops.create_icosphere(bm, subdivisions=3, radius=0.5)
-res = bmesh.ops.poke(bm, faces=list(bm.faces), offset=0.0)
-spike_verts = set()
-front = Vector((0, -1, 0))
-for v in res["verts"]:
-    d = v.co.normalized()
-    if d.dot(front) > 0.55:
-        length = 0.5 + 0.03  # keep the face area calm
-    elif random.random() < 0.38:
-        length = 0.5 + random.uniform(0.22, 0.6)
-        spike_verts.add(v)
-    else:
-        length = 0.5 + random.uniform(0.02, 0.1)
-    v.co = d * length
-bm.faces.ensure_lookup_table()
-for f in bm.faces:
-    cdir = f.calc_center_median().normalized()
-    # tall spikes AND the front 'face plate' use the dark material so the glowing eyes read clearly
-    f.material_index = 1 if (any(v in spike_verts for v in f.verts) or cdir.dot(front) > 0.62) else 0
-core = make_obj("VirusCore", bm, M_CORE, parent=root)
-core.data.materials.append(M_SPIKE)
+bmesh.ops.create_icosphere(bm, subdivisions=2, radius=R_CORE)
+make_obj("VirusCore", bm, M_CORE, parent=root)
 
-# ---- angular face (front = -Y) ----
-def slab(name, pts, y0, y1, material, taper=0.6):
-    """Extrude 2D polygon (x,z) between y0..y1, front face shrunk (angular bevel)."""
+# ---- spikes: 12 icosahedron vertices, face-forward ----
+SPIKE_SIDES = 6
+SPIKE_R = 0.125
+BASE_DEPTH = 0.34
+phi = (1 + 5 ** 0.5) / 2
+ico = []
+for s1 in (-1, 1):
+    for s2 in (-1, 1):
+        ico += [Vector((0, s1, s2 * phi)), Vector((s1, s2 * phi, 0)), Vector((s2 * phi, 0, s1))]
+ico = [v.normalized() for v in ico]
+edge = None
+for i in range(1, 12):
+    d = ico[0].dot(ico[i])
+    if d > 0.3:
+        edge = d
+        break
+face_c = None
+for i in range(12):
+    for j in range(i + 1, 12):
+        for k in range(j + 1, 12):
+            if all(abs(ico[a].dot(ico[b]) - edge) < 1e-3 for a, b in ((i, j), (i, k), (j, k))):
+                face_c = (ico[i] + ico[j] + ico[k]).normalized()
+                break
+        if face_c is not None:
+            break
+    if face_c is not None:
+        break
+dirs = [(face_c.rotation_difference(FRONT) @ v).normalized() for v in ico]
+# roll around the front axis so one of the 3 spikes framing the face points straight down
+ring = sorted(dirs, key=lambda v: -v.dot(FRONT))[:3]
+angs = [math.atan2(v.x, v.z) for v in ring]      # angle from straight UP (+Z)
+roll = min(angs, key=abs)                        # -> one front-ring spike points straight up
+qr = Quaternion(FRONT, -roll)
+dirs = [(qr @ v).normalized() for v in dirs]
+
+sb = new_bm()
+for d in dirs:
+    length = 0.42 if d.dot(FRONT) < 0.15 else 0.28
+    depth = (R_CORE + length) - BASE_DEPTH
+    t = bmesh.new()
+    bmesh.ops.create_cone(t, cap_ends=True, cap_tris=False, segments=SPIKE_SIDES, radius1=SPIKE_R, radius2=0.0, depth=depth)
+    qq = Vector((0, 0, 1)).rotation_difference(d)
+    bmesh.ops.rotate(t, cent=(0, 0, 0), matrix=qq.to_matrix().to_4x4(), verts=t.verts)
+    bmesh.ops.translate(t, vec=d * (BASE_DEPTH + depth / 2), verts=t.verts)
+    _merge(sb, t)
+make_obj("VirusSpikes", sb, M_SPIKE, parent=root)
+
+# ---- eyes: solid glowing "O" = torus ring lying in the XZ plane (axis = front) ----
+def torus(major, minor, seg_major=18, seg_minor=6):
     b = new_bm()
-    cx = sum(p[0] for p in pts) / len(pts); cz = sum(p[1] for p in pts) / len(pts)
-    back = [b.verts.new((p[0], y1, p[1])) for p in pts]
-    frontv = [b.verts.new((cx + (p[0] - cx) * taper, y0, cz + (p[1] - cz) * taper)) for p in pts]
-    b.faces.new(back[::-1])
-    b.faces.new(frontv)
-    n = len(pts)
-    for i in range(n):
-        j = (i + 1) % n
-        b.faces.new([back[i], back[j], frontv[j], frontv[i]])
-    return make_obj(name, b, material, parent=root)
+    rings = []
+    for i in range(seg_major):
+        u = i / seg_major * math.tau
+        ring = []
+        for j in range(seg_minor):
+            v = j / seg_minor * math.tau
+            rr = major + minor * math.cos(v)
+            ring.append(b.verts.new((rr * math.cos(u), minor * math.sin(v), rr * math.sin(u))))
+        rings.append(ring)
+    for i in range(seg_major):
+        for j in range(seg_minor):
+            a = rings[i][j]; b1 = rings[(i + 1) % seg_major][j]
+            c = rings[(i + 1) % seg_major][(j + 1) % seg_minor]; d = rings[i][(j + 1) % seg_minor]
+            b.faces.new([a, b1, c, d])
+    return b
 
-eyeL = [(-0.31, 0.03), (-0.07, -0.05), (-0.06, 0.05), (-0.30, 0.19)]
-eyeR = [(-x, z) for x, z in eyeL][::-1]
-slab("Eye_L", eyeL, -0.58, -0.40, M_EYE)
-slab("Eye_R", eyeR, -0.58, -0.40, M_EYE)
-browL = [(-0.36, 0.17), (-0.04, 0.05), (-0.03, 0.12), (-0.33, 0.30)]
-browR = [(-x, z) for x, z in browL][::-1]
-slab("Brow_L", browL, -0.60, -0.40, M_SPIKE, taper=0.8)
-slab("Brow_R", browR, -0.60, -0.40, M_SPIKE, taper=0.8)
-
-# mouth: dark void with jagged emissive teeth
-slab("Mouth", [(-0.20, -0.13), (0.20, -0.13), (0.17, -0.27), (-0.17, -0.27)], -0.55, -0.40, M_VOID, taper=0.9)
-b = new_bm()
-for i in range(5):  # upper teeth point down
-    x = -0.16 + i * 0.08
-    bm_cyl(b, 0.032, 0.0, 0.085, loc=(x, -0.53, -0.13 - 0.04), verts=3, rot=(math.pi, 0, 0))
-for i in range(4):  # lower teeth point up
-    x = -0.12 + i * 0.08
-    bm_cyl(b, 0.032, 0.0, 0.07, loc=(x, -0.53, -0.27 + 0.034), verts=3)
-make_obj("Teeth", b, M_TEETH, parent=root)
-
-# ---- floating shards (stretched bipyramids) ----
-for i in range(6):
-    ang = i / 6 * math.tau + random.uniform(-0.3, 0.3)
-    rad = random.uniform(0.95, 1.25)
-    loc = (math.cos(ang) * rad, math.sin(ang) * rad, random.uniform(-0.45, 0.55))
-    b = new_bm()
-    L = random.uniform(0.16, 0.30)
-    bm_cyl(b, 0.07, 0.0, L, loc=(0, 0, L / 2), verts=4, cap=False)
-    bm_cyl(b, 0.07, 0.0, L * 0.6, loc=(0, 0, -L * 0.3), verts=4, rot=(math.pi, 0, 0), cap=False)
-    ob = make_obj("Shard_%d" % (i + 1), b, M_SHARD if i % 2 == 0 else M_SHARD2, loc=loc,
-                  rot=(random.uniform(0, 3), random.uniform(0, 3), random.uniform(0, 3)), parent=root)
-
-# ---- glitch bars ----
-for i, (z, x, w) in enumerate([(0.12, 0.62, 0.55), (-0.30, -0.66, 0.5), (0.52, 0.5, 0.35)]):
-    b = new_bm()
-    bm_box(b, (w, 0.012, 0.03))
-    make_obj("GlitchBar_%d" % (i + 1), b, M_BAR, loc=(x, -0.45 + i * 0.03, z), parent=root)
+EYE_MAJOR, EYE_MINOR = 0.135, 0.034
+for name, sx in (("Eye_R", -1), ("Eye_L", 1)):
+    make_obj(name, torus(EYE_MAJOR, EYE_MINOR), M_EYE, loc=(sx * 0.19, -0.455, 0.10), parent=root, smooth_shade=True)
 
 export_glb(os.path.join(MODELS, "virus.glb"))
