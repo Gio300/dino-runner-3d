@@ -573,7 +573,6 @@ export function createGame(canvas, hooks) {
       anchor.alive = true;
       menuAnim += dt * 12;
       dino.setFrame(Math.floor(menuAnim) % 2 ? "runB" : "runA");
-      dino.update?.(dt);
       dino.group.position.set(anchor.x, 0, anchor.z);
       dino.group.rotation.y = anchor.yaw;
       world.update(anchor, dt);
@@ -659,7 +658,6 @@ export function createGame(canvas, hooks) {
       alive: s.alive && mode !== "over",
       onGround: anchor.onGround,
       frame: dino.frame,
-      usingModel: !!dino.usingModel,
       camX: camera.position.x,
       camY: camera.position.y,
       camZ: camera.position.z,

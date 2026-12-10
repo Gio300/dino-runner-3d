@@ -5,13 +5,11 @@ import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 /** Relative to the page so the site still works under /dino-runner-3d/. */
 export const MODEL_URLS = {
   computer: "assets/models/vintage_computer.glb",
-  trex: "assets/models/trex_voxel.glb",
   virus: "assets/models/virus.glb",
 };
 
 export const modelStatus = {
   computer: "pending",
-  trex: "pending",
   virus: "pending",
 };
 

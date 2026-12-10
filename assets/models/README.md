@@ -24,8 +24,7 @@ Each limb's origin is its joint (hip, shoulder, neck, tail base), so a plain `ro
 The character's left is +X. Materials: `DinoGray`, `DinoGrayDark` (legs/arms), `DinoEye` (single eye voxel, one on each side of the head).
 Animation clips included: `Run` (12 frames @24fps loop) and `Idle` (48 frames loop).
 
-## virus.glb  (~1.1k tris, ~98 KB)
-Evil glitch virus, origin = core center, face looks toward +Z, core radius ~0.5 m with spikes out to ~1.1 m.
-`VirusCore` (spiky body; 2 material slots: emissive magenta `VirusCore` + dark crimson `VirusSpike`), `Eye_L`/`Eye_R` (emissive, `VirusEye`),
-`Brow_L`/`Brow_R`, `Mouth`, `Teeth`, `Shard_1..6` (floating emissive fragments), `GlitchBar_1..3`. Root: `Virus`.
-Emissive materials are made to be used with bloom (UnrealBloomPass).
+## virus.glb
+Toxic-green virus. Origin is the core center, facing +Z. No mouth, teeth, brows, shards, or glitch bars.
+`Virus` > `VirusCore` (green), `VirusSpikes` (12 cones on the icosahedron vertices, a face pointing forward), `Eye_L` / `Eye_R` (solid glowing green O rings, material `VirusEye`).
+Emissive materials are made to be used with bloom. The old pink preview was removed because it no longer matches this model.

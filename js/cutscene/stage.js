@@ -77,7 +77,7 @@ export function createCutscene({ renderer, isMuted, onCaption, onPrompt, onDone 
     camera.lookAt(cam.look[0], cam.look[1], cam.look[2]);
 
     room.tick(snap.t);
-    digital.tick(snap.t, camera);
+    digital.tick(snap.t, camera, snap.bubbles);
 
     const live = new Set(snap.bubbles.map((b) => b.id));
     for (const [id, sprite] of bubbleCache) {
@@ -320,7 +320,7 @@ function buildDigital() {
   const key = new THREE.DirectionalLight(0xffffff, 1.1);
   key.position.set(-4, 10, 6);
   group.add(key);
-  const virusLight = new THREE.PointLight(0xff2d8a, 0, 18, 2);
+  const virusLight = new THREE.PointLight(0x39ff6a, 0, 18, 2);
   virusLight.position.set(0, 8, 0);
   group.add(virusLight);
 
@@ -365,36 +365,39 @@ function buildDigital() {
   const actors = introStory.actors.map((spec) => {
     const dino = createDino();
     dino.group.position.set(spec.home[0], spec.home[1], spec.home[2]);
-    const armMat = new THREE.MeshLambertMaterial({ color: 0x535353 });
-    const arms = [-0.28, 0.28].map((z) => {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.12, 0.12), armMat);
-      arm.position.set(1.55, 1.45, z);
-      arm.geometry.translate(0.2, 0, 0);
-      dino.group.add(arm);
-      return arm;
-    });
     group.add(dino.group);
-    return { spec, dino, arms, frameT: Math.random() * 2 };
+    return { spec, dino, frameT: Math.random() * 2 };
   });
 
   const virus = new THREE.Group();
-  const virusMat = new THREE.MeshBasicMaterial({ color: 0xff2a86 });
-  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7, 0), virusMat);
+  const bodyGreen = new THREE.MeshBasicMaterial({ color: 0x1fbf55 });
+  const glowGreen = new THREE.MeshBasicMaterial({ color: 0xb6ff5a });
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.46, 0), bodyGreen);
   virus.add(core);
-  const shards = [];
-  for (let i = 0; i < 8; i++) {
-    const shard = new THREE.Mesh(
-      new THREE.BoxGeometry(0.25 + (i % 3) * 0.12, 0.18 + (i % 2) * 0.2, 0.22),
-      virusMat,
-    );
-    shard.userData.spin = 0.6 + i * 0.15;
-    shard.position.set(Math.cos(i) * 0.9, Math.sin(i * 1.7) * 0.45, Math.sin(i) * 0.9);
-    virus.add(shard);
-    shards.push(shard);
+  const spikeDirs = [
+    [1, 0.15, 0.1], [-1, 0.1, 0.15], [0.15, 1, 0.05], [0.05, -1, 0.15],
+    [0.2, 0.15, 1], [-0.15, 0.25, -1], [0.7, 0.7, 0.2], [-0.65, 0.55, -0.25],
+    [0.25, -0.55, 0.75], [-0.35, -0.45, 0.7], [0.85, -0.2, 0.45], [-0.2, 0.85, 0.45],
+  ];
+  const spikes = spikeDirs.map((d) => {
+    const dir = new THREE.Vector3(d[0], d[1], d[2]).normalize();
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.62, 5), bodyGreen);
+    spike.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    spike.position.copy(dir).multiplyScalar(0.58);
+    virus.add(spike);
+    return spike;
+  });
+  function oEye(x) {
+    const eye = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.04, 8, 18), glowGreen);
+    eye.position.set(x, 0.1, 0.42);
+    return eye;
   }
+  const eyeL = oEye(-0.16);
+  const eyeR = oEye(0.16);
+  virus.add(eyeL, eyeR);
   virus.position.set(0, 14, -1);
   group.add(virus);
-  const virusFallback = [core, ...shards];
+  const virusFallback = [core, ...spikes, eyeL, eyeR];
   loadModel("virus").then((gltf) => {
     const model = cloneModel(gltf);
     model.name = "virus-model";
@@ -436,9 +439,10 @@ function buildDigital() {
   }
 
   let lastT = 0;
-  function tick(t, cam) {
+  function tick(t, cam, bubbles = []) {
     const dt = Math.max(0, Math.min(0.05, t - (lastT ?? t)));
     lastT = t;
+    void dt;
     const panic = t >= 17;
     const running = t >= 23.2;
     virusLight.intensity = panic ? 18 : 0;
@@ -449,12 +453,10 @@ function buildDigital() {
       const drop = Math.min(1, (t - 17) / 1.4);
       virus.position.y = 14 - drop * 8.5;
       virus.position.x = Math.sin(t * 3) * 0.35;
-      core.rotation.y += 0.08;
-      core.rotation.x += 0.05;
-      shards.forEach((shard, i) => {
-        shard.rotation.x += 0.04 * shard.userData.spin;
-        shard.rotation.z += 0.03;
-        shard.position.y = Math.sin(t * 6 + i) * 0.25;
+      core.rotation.y += 0.04;
+      spikes.forEach((spike, i) => {
+        const pulse = 1 + Math.sin(t * 7 + i) * 0.06;
+        spike.scale.setScalar(pulse);
       });
     } else {
       virus.position.y = 14;
@@ -462,46 +464,37 @@ function buildDigital() {
 
     for (const actor of actors) {
       const home = actor.spec.home;
-      const local = Math.max(0, t - 17);
       actor.frameT += 0.16;
-      actor.dino.update?.(dt);
-      actor.dino.setFrame(running || panic ? "runA" : "idle");
+      actor.dino.setFrame(running || panic ? (Math.floor(actor.frameT) % 2 ? "runB" : "runA") : "idle");
+      const line = bubbles.find((b) => b.speaker === actor.spec.id);
+      const age = line ? line.age : -1;
+      const talking = age >= 0;
+      const gasp = talking && age < 0.22;
+      const blink = (talking && age >= 0.22 && age < 0.4)
+        || (!talking && Math.sin(t * 0.85 + home[0] * 3) > 0.985);
+      const bob = talking ? Math.sin(age * 8) * 0.055 : Math.sin(t * 1.3 + home[2]) * 0.02;
+      const tilt = gasp ? -0.16 : (talking ? Math.sin(age * 4.2) * 0.08 : Math.sin(t * 0.7 + home[0]) * 0.025);
+      const shiver = (talking && (actor.spec.style === "flail" || actor.spec.style === "spin"))
+        || (panic && !talking && !running)
+        ? Math.sin((talking ? age : t) * 34 + home[0]) * 0.04
+        : 0;
+      const hop = talking && (actor.spec.style === "jump" || actor.spec.style === "circle")
+        ? Math.abs(Math.sin(age * 9)) * 0.18
+        : 0;
+      actor.dino.express({
+        blink,
+        widen: gasp,
+        tilt: tilt + shiver,
+        bob,
+        gasp: gasp ? 0.14 : 0,
+        shiver: shiver * 0.6,
+      });
       let x = home[0];
-      let y = 0;
+      let y = hop;
       let z = home[2];
-      let yaw = 0;
-      if (running) {
-        x += (t - 23.2) * 7;
-      } else if (panic) {
-        if (actor.spec.style === "jump") y = Math.abs(Math.sin(local * 7)) * 1.35;
-        if (actor.spec.style === "spin") yaw = local * 4.5;
-        if (actor.spec.style === "flail") {
-          yaw = Math.sin(local * 10) * 0.6;
-          actor.dino.group.rotation.z = Math.sin(local * 16) * 0.35;
-          const armL = actor.dino.group.getObjectByName("Arm_L");
-          const armR = actor.dino.group.getObjectByName("Arm_R");
-          if (armL && armR) {
-            armL.rotation.x = Math.sin(local * 18) * 1.1;
-            armR.rotation.x = Math.sin(local * 18 + 1.4) * 1.1;
-          } else {
-            actor.arms.forEach((arm, i) => {
-              arm.rotation.z = Math.sin(local * 18 + i * 2) * 1.3;
-            });
-          }
-        } else {
-          actor.dino.group.rotation.z = 0;
-          actor.arms.forEach((arm) => { arm.rotation.z = 0; });
-        }
-        if (actor.spec.style === "bump") x += Math.sin(local * 8) * 0.95;
-        if (actor.spec.style === "circle") {
-          x += Math.cos(local * 2.4) * 1.5;
-          z += Math.sin(local * 2.4) * 1.5;
-          yaw = -local * 2.4 + Math.PI / 2;
-        }
-      }
+      if (running) x += (t - 23.2) * 7;
       actor.dino.group.position.set(x, y, z);
-      if (actor.spec.style !== "flail" || !panic) actor.dino.group.rotation.z = 0;
-      actor.dino.group.rotation.y = yaw;
+      actor.dino.group.rotation.set(0, 0, 0);
     }
 
     const showProps = t >= 18.5;
@@ -552,13 +545,13 @@ function paintBubble(sprite, bubble) {
   const canvas = sprite.userData.canvas;
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = bubble.glitch ? "rgba(40,0,24,0.92)" : "rgba(0,0,0,0.82)";
+  ctx.fillStyle = bubble.glitch ? "rgba(4,28,12,0.92)" : "rgba(0,0,0,0.82)";
   roundRect(ctx, 8, 18, 496, 112, 12);
   ctx.fill();
-  ctx.strokeStyle = bubble.glitch ? "#ff4d9a" : "#ffffff";
+  ctx.strokeStyle = bubble.glitch ? "#7dff6a" : "#ffffff";
   ctx.lineWidth = 6;
   ctx.stroke();
-  ctx.fillStyle = bubble.glitch ? "#ffd0e6" : "#ffffff";
+  ctx.fillStyle = bubble.glitch ? "#d8ffc8" : "#ffffff";
   ctx.font = "28px 'Press Start 2P', monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
