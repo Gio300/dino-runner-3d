@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { applyScreenTexture, cloneModel, loadModel, modelStatus } from "../assets.js";
-import { createDino } from "../dino.js";
-import { makeProp } from "../props.js";
-import { createSkyThreat } from "../sky/asteroid.js";
-import { DINO_FRAMES } from "../sprites.js";
-import { introStory } from "../story/intro.js";
-import { createSequencer, createTutorial, snapshotAt } from "../story/sequencer.js";
-import { createScore } from "./music.js";
+import { applyScreenTexture, cloneModel, loadModel, modelStatus } from "../assets.js?v=0e0cf5c";
+import { createDino } from "../dino.js?v=0e0cf5c";
+import { makeProp } from "../props.js?v=0e0cf5c";
+import { createSkyThreat } from "../sky/asteroid.js?v=0e0cf5c";
+import { DINO_FRAMES } from "../sprites.js?v=0e0cf5c";
+import { introStory } from "../story/intro.js?v=0e0cf5c";
+import { createSequencer, createTutorial, snapshotAt } from "../story/sequencer.js?v=0e0cf5c";
+import { createScore } from "./music.js?v=0e0cf5c";
 
 /**
  * Three.js adapter. It only displays snapshots from the sequencer.

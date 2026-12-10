@@ -1,4 +1,4 @@
-import { loadMute, saveMute } from "./storage.js";
+import { loadMute, saveMute } from "./storage.js?v=0e0cf5c";
 
 /** Tiny synthesized blips. No audio files, so the site stays static. */
 export function createAudio() {

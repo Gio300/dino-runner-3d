@@ -27,7 +27,7 @@ jobs:
       - name: Assemble static site
         run: |
           mkdir -p _site
-          cp index.html favicon.svg NOTICE _site/
+          cp index.html favicon.svg NOTICE version.json _site/
           cp -a css _site/css
           cp -a js _site/js
           cp -a assets _site/assets

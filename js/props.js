@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { CACTUS_HIT_MARGIN, CELL, LEVEL_H, OBSTACLE_DEPTH, PIXEL, PTERO_PIXEL } from "./config.js";
-import { OBSTACLE_FRAMES } from "./sprites.js";
-import { MAT, buildParts, cellsFromFrame, noRaycast } from "./voxels.js";
+import { CACTUS_HIT_MARGIN, CELL, LEVEL_H, OBSTACLE_DEPTH, PIXEL, PTERO_PIXEL } from "./config.js?v=0e0cf5c";
+import { OBSTACLE_FRAMES } from "./sprites.js?v=0e0cf5c";
+import { MAT, buildParts, cellsFromFrame, noRaycast } from "./voxels.js?v=0e0cf5c";
 
 const cache = new Map();
 

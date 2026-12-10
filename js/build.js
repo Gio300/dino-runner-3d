@@ -10,9 +10,9 @@ import {
   TRACK_CELLS_X,
   TRACK_LENGTH,
   TRACK_Z,
-} from "./config.js";
-import { makeProp } from "./props.js";
-import { loadWorld, saveWorld } from "./storage.js";
+} from "./config.js?v=0e0cf5c";
+import { makeProp } from "./props.js?v=0e0cf5c";
+import { loadWorld, saveWorld } from "./storage.js?v=0e0cf5c";
 
 const Z_MIN = TRACK_Z[0];
 const Z_MAX = TRACK_Z[TRACK_Z.length - 1];

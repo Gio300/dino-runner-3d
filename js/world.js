@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { createSkyThreat } from "./sky/asteroid.js";
-import { MAT } from "./voxels.js";
+import { createSkyThreat } from "./sky/asteroid.js?v=0e0cf5c";
+import { MAT } from "./voxels.js?v=0e0cf5c";
 
 const gridVertex = /* glsl */ `
   varying vec3 vW;
