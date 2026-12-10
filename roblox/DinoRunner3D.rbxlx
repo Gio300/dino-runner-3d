@@ -1,0 +1,2971 @@
+<roblox version="4">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <Color3 name="Ambient">
+        <R>0.1</R>
+        <G>0.1</G>
+        <B>0.12</B>
+      </Color3>
+      <float name="Brightness">0</float>
+      <float name="ClockTime">0</float>
+      <float name="EnvironmentDiffuseScale">0</float>
+      <float name="EnvironmentSpecularScale">0</float>
+      <Color3 name="FogColor">
+        <R>0</R>
+        <G>0</G>
+        <B>0</B>
+      </Color3>
+      <float name="FogEnd">240</float>
+      <float name="FogStart">100</float>
+      <float name="GeographicLatitude">0</float>
+      <bool name="GlobalShadows">false</bool>
+      <Color3 name="OutdoorAmbient">
+        <R>0.02</R>
+        <G>0.02</G>
+        <B>0.03</B>
+      </Color3>
+      <token name="Technology">3</token>
+    </Properties>
+    <Item class="BloomEffect" referent="1">
+      <Properties>
+        <string name="Name">DinoBloom</string>
+        <bool name="Enabled">true</bool>
+        <float name="Intensity">0.4</float>
+        <float name="Size">22</float>
+        <float name="Threshold">0.82</float>
+      </Properties>
+    </Item>
+    <Item class="ColorCorrectionEffect" referent="2">
+      <Properties>
+        <string name="Name">DinoGrade</string>
+        <float name="Brightness">-0.02</float>
+        <float name="Contrast">0.14</float>
+        <bool name="Enabled">true</bool>
+        <float name="Saturation">-0.12</float>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="ReplicatedStorage" referent="3">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="4">
+      <Properties>
+        <string name="Name">Remotes</string>
+      </Properties>
+      <Item class="RemoteFunction" referent="5">
+        <Properties>
+          <string name="Name">GetProfile</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="6">
+        <Properties>
+          <string name="Name">SaveSettings</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteFunction" referent="7">
+        <Properties>
+          <string name="Name">SubmitScore</string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="8">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="9">
+        <Properties>
+          <string name="Name">Bus</string>
+          <string name="Source"><![CDATA[-- Open wiring between the simulator, input, UI, audio, and save adapter.
+-- Plain tables plus signals. No Roblox services.
+--
+-- Poll each frame:
+--   Bus.prefs.screenStep   1..5
+--   Bus.prefs.fullscreen   boolean
+--   Bus.prefs.sound        boolean
+--   Bus.view               { x, y, w, h } normalized, origin top-left, of the 3D hole
+--   Bus.paused             boolean
+--   Bus.isHeld("duck" | "boost" | "slow")
+--   Bus.consumeJump()      edge, true once
+--
+-- Signals:
+--   Bus.presented(snapshot)    fired by the driver after every sim step
+--   Bus.settings(prefs)        prefs table changed
+--   Bus.pauseChanged(paused)
+--   Bus.command(cmd)           { kind = "pause" | "restart" | "cue", name? }
+
+local Signal = require(script.Parent.Signal)
+
+local Bus = {
+	prefs = {
+		screenStep = 3,
+		fullscreen = false,
+		sound = true,
+	},
+	view = {
+		x = 0,
+		y = 0,
+		w = 1,
+		h = 1,
+	},
+	paused = false,
+	jumpQueued = false,
+	suppressJump = false,
+	holds = {},
+	presented = Signal.new(),
+	settings = Signal.new(),
+	pauseChanged = Signal.new(),
+	command = Signal.new(),
+}
+
+function Bus.setPref(key: string, value: any)
+	Bus.prefs[key] = value
+	Bus.settings:fire(Bus.prefs)
+end
+
+function Bus.setHeld(source: string, control: string, down: boolean)
+	local bag = Bus.holds[source]
+	if not bag then
+		bag = {}
+		Bus.holds[source] = bag
+	end
+	bag[control] = if down then true else nil
+end
+
+function Bus.isHeld(control: string): boolean
+	for _, bag in Bus.holds do
+		if bag[control] then
+			return true
+		end
+	end
+	return false
+end
+
+function Bus.queueJump()
+	Bus.jumpQueued = true
+end
+
+function Bus.consumeJump(): boolean
+	local queued = Bus.jumpQueued
+	Bus.jumpQueued = false
+	return queued
+end
+
+return Bus
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="10">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[-- Tuning knobs for Dino Runner 3D.
+-- Numbers and tables only, so a web port can copy this file as-is.
+-- Distances are in studs (1 stud = 1 world unit). Time is seconds.
+
+local Config = {
+	voxel = {
+		stride = 0.46,
+		depth = 1.15,
+		gap = 0.05,
+	},
+
+	palette = {
+		dino = { 186, 186, 192 },
+		eye = { 14, 14, 16 },
+		neon = { 236, 244, 255 },
+		ground = { 2, 2, 4 },
+		obstacle = { 6, 6, 8 },
+		fog = { 0, 0, 0 },
+	},
+
+	camera = {
+		fov = 52,
+		back = -13,
+		up = 7.6,
+		side = 28,
+		lookAhead = 7,
+		lookUp = 2.8,
+	},
+
+	startSpeed = 34,
+	maxSpeed = 70,
+	rampDistance = 2800,
+	boostMultiplier = 1.38,
+	slowMultiplier = 0.64,
+
+	jumpVelocity = 46,
+	gravity = 80,
+	fastFallMultiplier = 2.35,
+	jumpBuffer = 0.12,
+
+	scorePerStud = 0.28,
+
+	firstObstacleDistance = 58,
+	spawnLead = 150,
+	despawnBehind = 36,
+	reactionStart = 1.22,
+	reactionEnd = 0.8,
+	minGap = 28,
+	gapJitter = 18,
+	pairChance = 0.4,
+	pairSpacing = 6.5,
+	birdClearance = 0.45,
+	birdHighClearance = 0.85,
+
+	legRate = 12,
+	duckRate = 8,
+	bobFrequency = 2.4,
+	bobAmplitude = 0.16,
+	flapInterval = 0.2,
+
+	restartDelay = 0.45,
+	crashTilt = 0.5,
+	recenterAt = 4000,
+
+	seed = 24681357,
+
+	-- Fractions of each sprite's width/height. Smaller than the art on purpose.
+	hitbox = {
+		stand = { x0 = 0.2, x1 = 0.9, y0 = 0.04, y1 = 0.9 },
+		duck = { x0 = 0.08, x1 = 0.94, y0 = 0.06, y1 = 0.82 },
+		cactus = { x0 = 0.1, x1 = 0.9, y0 = 0, y1 = 0.86 },
+		bird = { x0 = 0.3, x1 = 0.96, y0 = 0.2, y1 = 0.76 },
+	},
+
+	catalog = {
+		{ sprite = "cactusSmall0", weight = 3, family = "cactus", pairable = true },
+		{ sprite = "cactusSmall2", weight = 2, family = "cactus", pairable = true },
+		{ sprite = "cactusSmall4", weight = 2, family = "cactus", pairable = true },
+		{ sprite = "cactusLarge0", weight = 2, family = "cactus", pairable = false },
+		{ sprite = "cactusLarge2", weight = 2, family = "cactus", pairable = false },
+		{ sprite = "cactusLarge4", weight = 1, family = "cactus", pairable = false },
+		{ sprite = "bird1", flap = "bird2", weight = 2, family = "bird", altitude = "low" },
+		{ sprite = "bird1", flap = "bird2", weight = 1, family = "bird", altitude = "high" },
+	},
+
+	pairEntry = { sprite = "cactusSmall2", family = "cactus", weight = 0, pairable = false },
+}
+
+return Config
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
+          <string name="Name">Signal</string>
+          <string name="Source"><![CDATA[-- Tiny event bus. No Roblox services.
+-- Port: a list of listener functions with connect/fire.
+--   signal:connect(fn) -> disconnect
+--   signal:fire(...)
+
+local Signal = {}
+Signal.__index = Signal
+
+function Signal.new()
+	return setmetatable({
+		_listeners = {},
+	}, Signal)
+end
+
+function Signal:connect(fn)
+	local listeners = self._listeners
+	table.insert(listeners, fn)
+	local alive = true
+	return function()
+		if not alive then
+			return
+		end
+		alive = false
+		local index = table.find(listeners, fn)
+		if index then
+			table.remove(listeners, index)
+		end
+	end
+end
+
+function Signal:fire(...)
+	local snapshot = table.clone(self._listeners)
+	for _, fn in snapshot do
+		local ok, err = pcall(fn, ...)
+		if not ok then
+			warn("[DinoRunner3D] " .. tostring(err))
+		end
+	end
+end
+
+return Signal
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="12">
+        <Properties>
+          <string name="Name">Sim</string>
+          <string name="Source"><![CDATA[-- Pure runner simulation: speed curve, jump, duck, scoring, spawns, collision.
+-- No Roblox services. Positions are plain numbers (x along the run, y up).
+--
+-- snapshot = sim:step(dt) also fires:
+--   sim.presented(snapshot)
+--   sim.cued(name)          "jump" | "score" | "die"  (only on the frame it happens)
+--   sim.gameOver(score, highScore)
+--   sim.phaseChanged(phase) "ready" | "running" | "dead"
+
+local Signal = require(script.Parent.Signal)
+local Sprites = require(script.Parent.Sprites)
+
+export type ObstacleView = {
+	id: number,
+	sprite: string,
+	x: number,
+	y: number,
+}
+
+export type Snapshot = {
+	phase: string,
+	paused: boolean,
+	x: number,
+	y: number,
+	speed: number,
+	distance: number,
+	score: number,
+	highScore: number,
+	ducking: boolean,
+	grounded: boolean,
+	boosting: boolean,
+	slowing: boolean,
+	frame: string,
+	bob: number,
+	tilt: number,
+	shake: number,
+	flash: number,
+	obstacles: { ObstacleView },
+	cue: string?,
+}
+
+type Hit = { x0: number, y0: number, x1: number, y1: number }
+
+type Obstacle = {
+	id: number,
+	baseSprite: string,
+	flapSprite: string?,
+	frame: number,
+	anim: number,
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+	hit: Hit,
+	family: string,
+}
+
+type Metrics = { width: number, height: number }
+
+local Sim = {}
+Sim.__index = Sim
+
+local function overlaps(a: Hit, b: Hit): boolean
+	return a.x0 < b.x1 and a.x1 > b.x0 and a.y0 < b.y1 and a.y1 > b.y0
+end
+
+function Sim.new(config)
+	local self = setmetatable({}, Sim)
+	self.config = config
+	self.presented = Signal.new()
+	self.cued = Signal.new()
+	self.gameOver = Signal.new()
+	self.phaseChanged = Signal.new()
+	self._metrics = {}
+	self.highScore = 0
+	self._seed = config.seed
+	self:_reset(false)
+	return self
+end
+
+function Sim:_metricsFor(name: string): Metrics
+	local cached = self._metrics[name]
+	if cached then
+		return cached
+	end
+	local cols, rows = Sprites.size(name)
+	local stride = self.config.voxel.stride
+	local metrics = {
+		width = cols * stride,
+		height = rows * stride,
+	}
+	self._metrics[name] = metrics
+	return metrics
+end
+
+function Sim:_rand(): number
+	self._seed = (self._seed * 1103515245 + 12345) % 2147483648
+	return self._seed / 2147483648
+end
+
+function Sim:_reset(running: boolean)
+	local high = self.highScore or 0
+	self.phase = if running then "running" else "ready"
+	self.x = 0
+	self.y = 0
+	self.vy = 0
+	self.distance = 0
+	self.score = 0
+	self.highScore = high
+	self.grounded = true
+	self.deadTime = 0
+	self.runTime = 0
+	self.idleTime = 0
+	self.legClock = 0
+	self.jumpBuffer = 0
+	self.flash = 0
+	self.tilt = 0
+	self.shake = 0
+	self.ducking = false
+	self.boosting = false
+	self.slowing = false
+	self.paused = false
+	self.obstacles = {} :: { Obstacle }
+	self.nextId = 1
+	self.nextSpawnX = self.config.firstObstacleDistance
+	self._milestone = 0
+	self.cue = nil
+end
+
+function Sim:setHighScore(score: number)
+	if typeof(score) ~= "number" then
+		return
+	end
+	if score > self.highScore then
+		self.highScore = math.floor(score)
+	end
+end
+
+function Sim:setPaused(paused: boolean)
+	self.paused = paused
+end
+
+function Sim:setDuck(down: boolean)
+	self.ducking = down
+end
+
+function Sim:setBoost(down: boolean)
+	self.boosting = down
+end
+
+function Sim:setSlow(down: boolean)
+	self.slowing = down
+end
+
+function Sim:jump()
+	if self.paused then
+		return
+	end
+	if self.phase == "dead" then
+		if self.deadTime >= self.config.restartDelay then
+			self:_reset(true)
+			self.phaseChanged:fire("running")
+			self.jumpBuffer = self.config.jumpBuffer
+		end
+		return
+	end
+	if self.phase == "ready" then
+		self.phase = "running"
+		self.phaseChanged:fire("running")
+	end
+	if self.phase == "running" then
+		self.jumpBuffer = self.config.jumpBuffer
+	end
+end
+
+function Sim:restartToReady()
+	self:_reset(false)
+	self.phaseChanged:fire("ready")
+end
+
+function Sim:_isDucking(): boolean
+	return self.ducking and self.phase == "running"
+end
+
+function Sim:_speed(): number
+	local ramp = math.clamp(self.distance / self.config.rampDistance, 0, 1)
+	local speed = self.config.startSpeed + (self.config.maxSpeed - self.config.startSpeed) * ramp
+	if self.boosting then
+		speed *= self.config.boostMultiplier
+	elseif self.slowing then
+		speed *= self.config.slowMultiplier
+	end
+	return speed
+end
+
+function Sim:_dinoHit(): Hit
+	local ducking = self:_isDucking()
+	local metrics = self:_metricsFor(if ducking then "duck1" else "stand")
+	local frac = if ducking then self.config.hitbox.duck else self.config.hitbox.stand
+	return {
+		x0 = self.x + metrics.width * frac.x0,
+		x1 = self.x + metrics.width * frac.x1,
+		y0 = self.y + metrics.height * frac.y0,
+		y1 = self.y + metrics.height * frac.y1,
+	}
+end
+
+function Sim:_pickEntry()
+	local total = 0
+	for _, entry in self.config.catalog do
+		total += entry.weight
+	end
+	local roll = self:_rand() * total
+	local acc = 0
+	for _, entry in self.config.catalog do
+		acc += entry.weight
+		if roll <= acc then
+			return entry
+		end
+	end
+	return self.config.catalog[1]
+end
+
+function Sim:_spawnOne(x: number, entry): Obstacle
+	local metrics = self:_metricsFor(entry.sprite)
+	local y = 0
+	if entry.family == "bird" then
+		local stand = self:_metricsFor("stand")
+		local duck = self:_metricsFor("duck1")
+		local standTop = stand.height * self.config.hitbox.stand.y1
+		local duckTop = duck.height * self.config.hitbox.duck.y1
+		if entry.altitude == "high" then
+			y = standTop + self.config.birdHighClearance
+		else
+			y = duckTop + self.config.birdClearance
+		end
+	end
+	local frac = if entry.family == "bird" then self.config.hitbox.bird else self.config.hitbox.cactus
+	local obstacle: Obstacle = {
+		id = self.nextId,
+		baseSprite = entry.sprite,
+		flapSprite = entry.flap,
+		frame = 0,
+		anim = self:_rand() * self.config.flapInterval,
+		x = x,
+		y = y,
+		width = metrics.width,
+		height = metrics.height,
+		family = entry.family,
+		hit = {
+			x0 = x + metrics.width * frac.x0,
+			x1 = x + metrics.width * frac.x1,
+			y0 = y + metrics.height * frac.y0,
+			y1 = y + metrics.height * frac.y1,
+		},
+	}
+	self.nextId += 1
+	table.insert(self.obstacles, obstacle)
+	return obstacle
+end
+
+function Sim:_spawnAhead(speed: number)
+	local lead = self.x + self.config.spawnLead
+	local guard = 0
+	while self.nextSpawnX < lead and guard < 8 do
+		guard += 1
+		local entry = self:_pickEntry()
+		local spawned = self:_spawnOne(self.nextSpawnX, entry)
+		local right = spawned.x + spawned.width
+		if entry.pairable and self:_rand() < self.config.pairChance then
+			local second = self:_spawnOne(right + self.config.pairSpacing, self.config.pairEntry)
+			right = second.x + second.width
+		end
+		local ramp = math.clamp(self.distance / self.config.rampDistance, 0, 1)
+		local reaction = self.config.reactionStart + (self.config.reactionEnd - self.config.reactionStart) * ramp
+		local gap = math.max(self.config.minGap, speed * reaction) + self:_rand() * self.config.gapJitter
+		self.nextSpawnX = right + gap
+	end
+end
+
+function Sim:_shiftHit(obstacle: Obstacle, dx: number)
+	obstacle.x += dx
+	obstacle.hit.x0 += dx
+	obstacle.hit.x1 += dx
+end
+
+function Sim:_die()
+	if self.phase ~= "running" then
+		return
+	end
+	self.phase = "dead"
+	self.vy = 0
+	self.shake = 1
+	self.cue = "die"
+	self.deadTime = 0
+	if self.score > self.highScore then
+		self.highScore = self.score
+	end
+	self.phaseChanged:fire("dead")
+	self.gameOver:fire(self.score, self.highScore)
+end
+
+function Sim:_frame(): string
+	if self.phase ~= "running" then
+		return "stand"
+	end
+	if self:_isDucking() then
+		return if math.floor(self.legClock) % 2 == 0 then "duck1" else "duck2"
+	end
+	if not self.grounded then
+		return "stand"
+	end
+	return if math.floor(self.legClock) % 2 == 0 then "run1" else "run2"
+end
+
+function Sim:_snapshot(speed: number): Snapshot
+	local views = {}
+	for index, obstacle in self.obstacles do
+		local sprite = obstacle.baseSprite
+		if obstacle.frame == 1 and obstacle.flapSprite then
+			sprite = obstacle.flapSprite
+		end
+		views[index] = {
+			id = obstacle.id,
+			sprite = sprite,
+			x = obstacle.x,
+			y = obstacle.y,
+		}
+	end
+	local ducking = self:_isDucking()
+	local bob = 0
+	if self.phase == "running" and self.grounded and not ducking then
+		bob = math.abs(math.sin(self.runTime * self.config.bobFrequency * math.pi * 2)) * self.config.bobAmplitude
+	elseif self.phase == "ready" then
+		bob = math.abs(math.sin(self.idleTime * 2.2)) * 0.08
+	end
+	return {
+		phase = self.phase,
+		paused = self.paused,
+		x = self.x,
+		y = self.y,
+		speed = speed,
+		distance = self.distance,
+		score = self.score,
+		highScore = self.highScore,
+		ducking = ducking,
+		grounded = self.grounded,
+		boosting = self.boosting and self.phase == "running",
+		slowing = self.slowing and self.phase == "running" and not self.boosting,
+		frame = self:_frame(),
+		bob = bob,
+		tilt = self.tilt,
+		shake = self.shake,
+		flash = self.flash,
+		obstacles = views,
+		cue = self.cue,
+	}
+end
+
+function Sim:step(dt: number): Snapshot
+	self.cue = nil
+	if self.paused then
+		local snap = self:_snapshot(0)
+		self.presented:fire(snap)
+		return snap
+	end
+
+	self.idleTime += dt
+	self.flash = math.max(0, self.flash - dt * 4)
+
+	if self.phase == "running" then
+		local speed = self:_speed()
+		self.runTime += dt
+		local rate = if self:_isDucking() then self.config.duckRate else self.config.legRate
+		self.legClock += dt * rate * (speed / self.config.startSpeed)
+
+		if self.jumpBuffer > 0 then
+			self.jumpBuffer -= dt
+			if self.grounded then
+				self.vy = self.config.jumpVelocity
+				self.grounded = false
+				self.y = 0.01
+				self.jumpBuffer = 0
+				self.cue = "jump"
+			end
+		end
+
+		local gravity = self.config.gravity
+		if not self.grounded and self:_isDucking() then
+			gravity *= self.config.fastFallMultiplier
+		end
+		self.vy -= gravity * dt
+		self.y += self.vy * dt
+		if self.y <= 0 then
+			self.y = 0
+			self.vy = 0
+			self.grounded = true
+		end
+
+		self.x += speed * dt
+		self.distance += speed * dt
+
+		local score = math.floor(self.distance * self.config.scorePerStud)
+		if score ~= self.score then
+			self.score = score
+			if score > self.highScore then
+				self.highScore = score
+			end
+			local milestone = math.floor(score / 100)
+			if milestone > self._milestone and score >= 100 then
+				self._milestone = milestone
+				self.flash = 1
+				if self.cue == nil then
+					self.cue = "score"
+				end
+			end
+		end
+
+		self:_spawnAhead(speed)
+
+		local keep = {}
+		for _, obstacle in self.obstacles do
+			if obstacle.flapSprite then
+				obstacle.anim += dt
+				if obstacle.anim >= self.config.flapInterval then
+					obstacle.anim = 0
+					obstacle.frame = 1 - obstacle.frame
+				end
+			end
+			if obstacle.x + obstacle.width >= self.x - self.config.despawnBehind then
+				table.insert(keep, obstacle)
+			end
+		end
+		self.obstacles = keep
+
+		local body = self:_dinoHit()
+		-- Sweep the horizontal move so a fast frame cannot skip a thin cactus.
+		local swept: Hit = {
+			x0 = body.x0 - speed * dt,
+			x1 = body.x1,
+			y0 = body.y0,
+			y1 = body.y1,
+		}
+		for _, obstacle in self.obstacles do
+			if overlaps(swept, obstacle.hit) then
+				self:_die()
+				break
+			end
+		end
+
+		if self.x > self.config.recenterAt then
+			local shift = -self.config.recenterAt * 0.5
+			self.x += shift
+			self.nextSpawnX += shift
+			for _, obstacle in self.obstacles do
+				self:_shiftHit(obstacle, shift)
+			end
+		end
+
+		local snap = self:_snapshot(if self.phase == "running" then speed else 0)
+		if snap.cue then
+			self.cued:fire(snap.cue)
+		end
+		self.presented:fire(snap)
+		return snap
+	end
+
+	if self.phase == "dead" then
+		self.deadTime += dt
+		local blend = math.clamp(self.deadTime / 0.22, 0, 1)
+		self.tilt = self.config.crashTilt * blend
+		self.shake = math.max(0, self.shake - dt * 3.2)
+	end
+
+	local snap = self:_snapshot(0)
+	if snap.cue then
+		self.cued:fire(snap.cue)
+	end
+	self.presented:fire(snap)
+	return snap
+end
+
+return Sim
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="13">
+        <Properties>
+          <string name="Name">Sprites</string>
+          <string name="Source"><![CDATA[-- Voxel layouts traced from the Chrome dino sprites (half resolution).
+-- Each character is one cube. '#' is filled, '.' is empty. Rows are top to bottom.
+-- This module is platform-agnostic: strings and numbers only, no Roblox services.
+--
+-- The silhouettes follow the Chrome offline T-Rex runner sprites, which ship with
+-- Chromium (https://www.chromium.org/), Copyright The Chromium Authors, BSD-3-Clause.
+-- This is a half-resolution trace used as cube layout data, not the original image.
+
+local Sprites = {}
+
+Sprites.frames = {
+	stand = {
+		"............########..",
+		"...........##########.",
+		"...........##########.",
+		"...........##########.",
+		"...........##########.",
+		"...........##########.",
+		"...........########...",
+		".#........#########...",
+		".#......#######.......",
+		".##....##########.....",
+		".###..###########.....",
+		".##############.#.....",
+		".##############.......",
+		".##############.......",
+		"..############........",
+		"...###########........",
+		"....#########.........",
+		".....#######..........",
+		"......###.##..........",
+		"......##...#..........",
+		"......##...##.........",
+		"......##...##.........",
+	},
+	run1 = {
+		"............########..",
+		"...........##########.",
+		"...........##########.",
+		"...........##########.",
+		"...........##########.",
+		"...........##########.",
+		"...........########...",
+		".#........#########...",
+		".#......#######.......",
+		".##....##########.....",
+		".###..###########.....",
+		".##############.#.....",
+		".##############.......",
+		".##############.......",
+		"..############........",
+		"...###########........",
+		"....#########.........",
+		".....#########........",
+		"......###..###........",
+		"......##..............",
+		"......##..............",
+		"......##..............",
+	},
+	run2 = {
+		"............########..",
+		"...........##########.",
+		"...........##########.",
+		"...........##########.",
+		"...........##########.",
+		"...........##########.",
+		"...........########...",
+		".#........#########...",
+		".#......#######.......",
+		".##....##########.....",
+		".###..###########.....",
+		".##############.#.....",
+		".##############.......",
+		".##############.......",
+		"..############........",
+		"...###########........",
+		"....#########.........",
+		".....#######..........",
+		"......###.##..........",
+		".......##..#..........",
+		"...........##.........",
+		"...........##.........",
+	},
+	duck1 = {
+		".#............................",
+		".###....#########..#########..",
+		".############################.",
+		".############################.",
+		"..###########################.",
+		"...##########################.",
+		"....#########################.",
+		".....######################...",
+		"......############.########...",
+		"......#######..##.............",
+		"......#######..###............",
+		"......######..................",
+		".........###..................",
+		".........###..................",
+	},
+	duck2 = {
+		".#............................",
+		".###....#########..#########..",
+		".############################.",
+		".############################.",
+		"..###########################.",
+		"...##########################.",
+		"....#########################.",
+		".....######################...",
+		"......############.########...",
+		"......########.##.............",
+		"......####.###.###............",
+		"......###.....................",
+		"......###.....................",
+		"......###.....................",
+	},
+	cactusSmall0 = {
+		"...##....",
+		"...###...",
+		"...###.#.",
+		"...#####.",
+		".#.#####.",
+		"##.#####.",
+		"##.#####.",
+		"##.#####.",
+		"##.#####.",
+		"##.####..",
+		"######...",
+		".#####...",
+		"...###...",
+		"...###...",
+		"...###...",
+		"...###...",
+		"...###...",
+	},
+	cactusSmall2 = {
+		"...##....",
+		"...###...",
+		".#.###.#.",
+		"########.",
+		"########.",
+		"########.",
+		"########.",
+		"########.",
+		".#######.",
+		"...#####.",
+		"...####..",
+		"...###...",
+		"...###...",
+		"...###...",
+		"...###...",
+		"...###...",
+		"...###...",
+	},
+	cactusSmall4 = {
+		"...##....",
+		"...###...",
+		"##.###...",
+		"##.###...",
+		"##.#####.",
+		"##.#####.",
+		"##.#####.",
+		"##.#####.",
+		"##.#####.",
+		"##.#####.",
+		"########.",
+		".#######.",
+		"...#####.",
+		"...###...",
+		"...###...",
+		"...###...",
+		"...###...",
+	},
+	cactusLarge0 = {
+		".....###.....",
+		"....####.....",
+		"....####.....",
+		"....####.....",
+		"....####.....",
+		"....####..##.",
+		".##.####.###.",
+		"###.####.###.",
+		"###.####.###.",
+		"###.####.###.",
+		"###.####.###.",
+		"###.####.###.",
+		"###.####.###.",
+		"############.",
+		"###########..",
+		".#########...",
+		"....####.....",
+		"....####.....",
+		"....####.....",
+		"....####.....",
+		"....####.....",
+		"....####.....",
+		"....####.#...",
+		"..######.....",
+		"........#....",
+	},
+	cactusLarge2 = {
+		".....###.....",
+		"....####.....",
+		"....####.....",
+		"###.####.....",
+		"###.####.....",
+		"###.####..##.",
+		"###.####.###.",
+		"###.####.###.",
+		"###.####.###.",
+		"###.####.###.",
+		"########.###.",
+		".#######.###.",
+		"..######.###.",
+		"....########.",
+		"....#######..",
+		"....######...",
+		"....####.....",
+		"....####.....",
+		"....####.....",
+		"....####.....",
+		"....####.....",
+		"....####.....",
+		"....####.#...",
+		"..######.....",
+		"........#....",
+	},
+	cactusLarge4 = {
+		"...##........",
+		"...###.......",
+		"...###.......",
+		"...###.##....",
+		"...###.##....",
+		"...###.##....",
+		"...###.##....",
+		"##.###.##....",
+		"##.######....",
+		"##.#####.##..",
+		"##.###...##..",
+		"##.###.#.##.#",
+		"##.###.####.#",
+		"##.###.####.#",
+		"######.####.#",
+		".#####.####.#",
+		"...###.######",
+		"...###..#####",
+		"...###...##..",
+		"...###...##..",
+		"...###...##..",
+		"...###...##..",
+		"...###...##..",
+		".......#.....",
+	},
+	bird1 = {
+		".....##................",
+		"....###................",
+		"...#####...............",
+		"..######...............",
+		".##############........",
+		".......#########.......",
+		"........##############.",
+		".........##########....",
+		".........############..",
+		".........#########.....",
+		".........####..........",
+		".........###...........",
+		".........##............",
+		".........##............",
+		".........#.............",
+	},
+	bird2 = {
+		"........#..............",
+		"........##.............",
+		"........###............",
+		".....##..###...........",
+		"....###..####..........",
+		"...#####.#####.........",
+		"..######.######........",
+		".##############........",
+		".......#########.......",
+		"........##############.",
+		".........##########....",
+		"..........###########..",
+		"...........#######.....",
+	},
+}
+
+function Sprites.size(name: string): (number, number)
+	local rows = Sprites.frames[name]
+	return #rows[1], #rows
+end
+
+Sprites.eyes = {
+	-- 1-based column and row (row 1 is the top). A dark cube sits on the camera-facing side.
+	stand = { col = 15, row = 2 },
+	run1 = { col = 15, row = 2 },
+	run2 = { col = 15, row = 2 },
+	duck1 = { col = 23, row = 2 },
+	duck2 = { col = 23, row = 2 },
+}
+
+return Sprites
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="14">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="ModuleScript" referent="15">
+      <Properties>
+        <string name="Name">DataStoreAdapter</string>
+        <string name="Source"><![CDATA[-- Roblox DataStore adapter. Every call is wrapped in pcall.
+-- If the store is unavailable (Studio without API access, unpublished, outage),
+-- scores and settings stay in memory for this server session and the game keeps running.
+
+local DataStoreService = game:GetService("DataStoreService")
+
+local STORE_NAME = "DinoRunner3D_v1"
+
+export type Settings = {
+	screenStep: number,
+	fullscreen: boolean,
+	sound: boolean,
+}
+
+export type Profile = {
+	highScore: number,
+	settings: Settings,
+}
+
+local function defaultSettings(): Settings
+	return {
+		screenStep = 3,
+		fullscreen = false,
+		sound = true,
+	}
+end
+
+local function defaultProfile(): Profile
+	return {
+		highScore = 0,
+		settings = defaultSettings(),
+	}
+end
+
+local function sanitizeSettings(input: any): Settings
+	local settings = defaultSettings()
+	if typeof(input) ~= "table" then
+		return settings
+	end
+	if typeof(input.screenStep) == "number" then
+		settings.screenStep = math.clamp(math.floor(input.screenStep), 1, 5)
+	end
+	if typeof(input.fullscreen) == "boolean" then
+		settings.fullscreen = input.fullscreen
+	end
+	if typeof(input.sound) == "boolean" then
+		settings.sound = input.sound
+	end
+	return settings
+end
+
+local Adapter = {}
+Adapter.__index = Adapter
+
+function Adapter.new()
+	local store = nil
+	local ok, result = pcall(function()
+		return DataStoreService:GetDataStore(STORE_NAME)
+	end)
+	if ok then
+		store = result
+	else
+		warn("[DinoRunner3D] DataStore unavailable (" .. tostring(result) .. "). High scores and settings last for this session only.")
+	end
+	return setmetatable({
+		_store = store,
+		_session = {},
+		_warned = false,
+	}, Adapter)
+end
+
+function Adapter:_warnOnce(message: string)
+	if self._warned then
+		return
+	end
+	self._warned = true
+	warn("[DinoRunner3D] " .. message)
+end
+
+function Adapter:_key(userId: number): string
+	return "u" .. tostring(userId)
+end
+
+function Adapter:_read(userId: number): Profile
+	local cached = self._session[userId]
+	if cached then
+		return cached
+	end
+	local profile = defaultProfile()
+	profile.trusted = false
+	if self._store then
+		local ok, value = pcall(function()
+			return self._store:GetAsync(self:_key(userId))
+		end)
+		if ok then
+			profile.trusted = true
+			if typeof(value) == "table" then
+				if typeof(value.highScore) == "number" and value.highScore > 0 then
+					profile.highScore = math.floor(value.highScore)
+				end
+				profile.settings = sanitizeSettings(value.settings)
+			end
+		else
+			self:_warnOnce("Could not read saved data (" .. tostring(value) .. "). Using this session only.")
+		end
+	else
+		profile.trusted = true
+	end
+	self._session[userId] = profile
+	return profile
+end
+
+function Adapter:_write(userId: number, profile)
+	if not self._store or not profile.trusted then
+		return
+	end
+	local payload = {
+		highScore = profile.highScore,
+		settings = profile.settings,
+	}
+	local ok, err = pcall(function()
+		self._store:UpdateAsync(self:_key(userId), function(old)
+			local previous = if typeof(old) == "table" then old else {}
+			local high = profile.highScore
+			if typeof(previous.highScore) == "number" and previous.highScore > high then
+				high = math.floor(previous.highScore)
+			end
+			return {
+				highScore = high,
+				settings = payload.settings,
+			}
+		end)
+	end)
+	if not ok then
+		self:_warnOnce("Could not save data (" .. tostring(err) .. "). Progress stays in this session.")
+	end
+end
+
+function Adapter:getProfile(player: Player): Profile
+	local profile = self:_read(player.UserId)
+	return {
+		highScore = profile.highScore,
+		settings = profile.settings,
+	}
+end
+
+function Adapter:submitScore(player: Player, score: number): number
+	if typeof(score) ~= "number" or score ~= score then
+		return self:_read(player.UserId).highScore
+	end
+	score = math.clamp(math.floor(score), 0, 999999)
+	local profile = self:_read(player.UserId)
+	if score > profile.highScore then
+		profile.highScore = score
+		self:_write(player.UserId, profile)
+	end
+	return profile.highScore
+end
+
+function Adapter:saveSettings(player: Player, input: any)
+	local profile = self:_read(player.UserId)
+	profile.settings = sanitizeSettings(input)
+	self:_write(player.UserId, profile)
+end
+
+return Adapter
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="Script" referent="16">
+      <Properties>
+        <string name="Name">Main</string>
+        <token name="RunContext">0</token>
+        <string name="Source"><![CDATA[-- Server entry. The race itself runs on each client.
+-- This script only prepares the place and stores the high score plus UI prefs.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local DataStoreAdapter = require(script.Parent.DataStoreAdapter)
+local PlaceSetup = require(script.Parent.PlaceSetup)
+
+PlaceSetup.start()
+
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local getProfile = remotes:WaitForChild("GetProfile") :: RemoteFunction
+local submitScore = remotes:WaitForChild("SubmitScore") :: RemoteFunction
+local saveSettings = remotes:WaitForChild("SaveSettings") :: RemoteEvent
+
+local store = DataStoreAdapter.new()
+
+getProfile.OnServerInvoke = function(player)
+	return store:getProfile(player)
+end
+
+submitScore.OnServerInvoke = function(player, score)
+	return store:submitScore(player, score)
+end
+
+saveSettings.OnServerEvent:Connect(function(player, settings)
+	store:saveSettings(player, settings)
+end)
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="17">
+      <Properties>
+        <string name="Name">PlaceSetup</string>
+        <string name="Source"><![CDATA[-- Hides the default avatar and turns the place into a black stage.
+-- Runs on the server so lighting replicates to every client.
+
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local StarterPlayer = game:GetService("StarterPlayer")
+local Workspace = game:GetService("Workspace")
+
+local PlaceSetup = {}
+
+local function wipeDefaultInstances()
+	for _, child in Lighting:GetChildren() do
+		if child:IsA("Sky") or child:IsA("Atmosphere") or child:IsA("SunRaysEffect") then
+			child:Destroy()
+		end
+	end
+	for _, child in Workspace:GetChildren() do
+		if child:IsA("SpawnLocation") or child.Name == "Baseplate" or child:IsA("Decal") then
+			child:Destroy()
+		end
+	end
+	pcall(function()
+		Workspace.Terrain:Clear()
+	end)
+end
+
+local function applyLighting()
+	Lighting.ClockTime = 0
+	Lighting.Brightness = 0
+	Lighting.Ambient = Color3.fromRGB(28, 28, 34)
+	Lighting.OutdoorAmbient = Color3.fromRGB(4, 4, 8)
+	Lighting.EnvironmentDiffuseScale = 0
+	Lighting.EnvironmentSpecularScale = 0
+	Lighting.GlobalShadows = false
+	Lighting.FogColor = Color3.new(0, 0, 0)
+	Lighting.FogStart = 100
+	Lighting.FogEnd = 240
+	pcall(function()
+		Lighting.Technology = Enum.Technology.ShadowMap
+	end)
+	if not Lighting:FindFirstChild("DinoBloom") then
+		local bloom = Instance.new("BloomEffect")
+		bloom.Name = "DinoBloom"
+		bloom.Intensity = 0.4
+		bloom.Size = 22
+		bloom.Threshold = 0.82
+		bloom.Parent = Lighting
+	end
+	if not Lighting:FindFirstChild("DinoGrade") then
+		local grade = Instance.new("ColorCorrectionEffect")
+		grade.Name = "DinoGrade"
+		grade.Brightness = -0.02
+		grade.Contrast = 0.14
+		grade.Saturation = -0.12
+		grade.Parent = Lighting
+	end
+end
+
+local function stripCharacter(player: Player)
+	player.CharacterAdded:Connect(function(character)
+		character:Destroy()
+	end)
+	if player.Character then
+		player.Character:Destroy()
+	end
+end
+
+function PlaceSetup.start()
+	StarterPlayer.CharacterAutoLoads = false
+	wipeDefaultInstances()
+	applyLighting()
+	for _, player in Players:GetPlayers() do
+		stripCharacter(player)
+	end
+	Players.PlayerAdded:Connect(stripCharacter)
+end
+
+return PlaceSetup
+]]></string>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="SoundService" referent="18">
+    <Properties>
+      <string name="Name">SoundService</string>
+      <bool name="RespectFilteringEnabled">true</bool>
+    </Properties>
+  </Item>
+  <Item class="StarterGui" referent="19">
+    <Properties>
+      <string name="Name">StarterGui</string>
+    </Properties>
+    <Item class="LocalScript" referent="20">
+      <Properties>
+        <string name="Name">ConsoleHost</string>
+        <string name="Source"><![CDATA[-- Mounts the handheld console into PlayerGui.
+-- The layout module lives with the other client adapters; this script is the StarterGui hook.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Bus = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Bus"))
+local playerScripts = Players.LocalPlayer:WaitForChild("PlayerScripts")
+local ConsoleGui = require(playerScripts:WaitForChild("ConsoleGui"))
+
+ConsoleGui.mount(script.Parent, Bus)
+]]></string>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="21">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+      <bool name="EnableMouseLockOption">false</bool>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="22">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="ModuleScript" referent="23">
+        <Properties>
+          <string name="Name">AudioAdapter</string>
+          <string name="Source"><![CDATA[-- Local sound effects. Mute follows Bus.prefs.sound.
+-- Uses engine sounds shipped with the client so the place does not depend on uploaded audio.
+
+local SoundService = game:GetService("SoundService")
+
+local IDS = {
+	jump = "rbxasset://sounds/action_jump.mp3",
+	die = "rbxasset://sounds/button.wav",
+	score = "rbxasset://sounds/electronicpingshort.wav",
+	click = "rbxasset://sounds/switch.wav",
+}
+
+local AudioAdapter = {}
+AudioAdapter.__index = AudioAdapter
+
+function AudioAdapter.mount(bus)
+	local folder = Instance.new("Folder")
+	folder.Name = "DinoSounds"
+	folder.Parent = SoundService
+
+	local sounds = {}
+	for name, id in IDS do
+		local sound = Instance.new("Sound")
+		sound.Name = name
+		sound.SoundId = id
+		sound.Volume = if name == "click" then 0.35 elseif name == "score" then 0.45 else 0.55
+		sound.Parent = folder
+		sounds[name] = sound
+	end
+
+	local self = setmetatable({
+		bus = bus,
+		sounds = sounds,
+	}, AudioAdapter)
+	return self
+end
+
+function AudioAdapter:play(name: string)
+	if self.bus.prefs.sound == false then
+		return
+	end
+	local sound = self.sounds[name]
+	if not sound then
+		return
+	end
+	sound.TimePosition = 0
+	sound:Play()
+end
+
+return AudioAdapter
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="24">
+        <Properties>
+          <string name="Name">ConsoleGui</string>
+          <string name="Source"><![CDATA[-- Handheld console chrome, modeled on the Bird Box 3D phone layout.
+-- Windowed mode masks the 3D view with a bezel and a control panel.
+-- Fullscreen hides the shell and leaves translucent buttons over the view.
+-- This module is the only place that builds the ScreenGui.
+
+local UserInputService = game:GetService("UserInputService")
+
+local ConsoleGui = {}
+
+local SHELL = Color3.fromRGB(232, 232, 235)
+local SHELL_DARK = Color3.fromRGB(214, 214, 218)
+local INK = Color3.fromRGB(48, 50, 56)
+local INK_DIM = Color3.fromRGB(132, 134, 140)
+local WHITE = Color3.fromRGB(248, 248, 250)
+local BEZEL = Color3.fromRGB(14, 14, 16)
+local STRIP = Color3.fromRGB(30, 30, 33)
+local BLUE = Color3.fromRGB(46, 120, 214)
+local YELLOW = Color3.fromRGB(226, 168, 42)
+local RED = Color3.fromRGB(186, 64, 70)
+local YELLOW_INK = Color3.fromRGB(62, 42, 8)
+
+local STEP_NAMES = { "SMALL", "MEDIUM", "LARGE", "X-LARGE", "MAX" }
+
+local function font(family: string, weight: Enum.FontWeight)
+	local ok, face = pcall(function()
+		return Font.new(family, weight)
+	end)
+	if ok and face then
+		return face
+	end
+	return Font.fromEnum(Enum.Font.GothamBold)
+end
+
+local FONT = font("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Medium)
+local FONT_BOLD = font("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
+local FONT_MONO = font("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Bold)
+
+local function corner(parent: Instance, scale: number, offset: number)
+	local ui = Instance.new("UICorner")
+	ui.CornerRadius = UDim.new(scale, offset)
+	ui.Parent = parent
+end
+
+local function stroke(parent: Instance, color: Color3, thickness: number)
+	local ui = Instance.new("UIStroke")
+	ui.Color = color
+	ui.Thickness = thickness
+	ui.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	ui.Parent = parent
+end
+
+local function fill(parent: Instance, color: Color3, z: number): Frame
+	local frame = Instance.new("Frame")
+	frame.BackgroundColor3 = color
+	frame.BorderSizePixel = 0
+	frame.ZIndex = z
+	frame.Parent = parent
+	return frame
+end
+
+local function label(parent: Instance, text: string, z: number): TextLabel
+	local ui = Instance.new("TextLabel")
+	ui.BackgroundTransparency = 1
+	ui.Text = text
+	ui.FontFace = FONT_BOLD
+	ui.TextColor3 = INK
+	ui.TextScaled = false
+	ui.AutoLocalize = false
+	ui.ZIndex = z
+	ui.Parent = parent
+	return ui
+end
+
+local function lighten(color: Color3, amount: number): Color3
+	return color:Lerp(Color3.new(1, 1, 1), amount)
+end
+
+local function button(parent: Instance, text: string, color: Color3, ink: Color3, z: number): TextButton
+	local ui = Instance.new("TextButton")
+	ui.AutoButtonColor = false
+	ui.Text = text
+	ui.FontFace = FONT_BOLD
+	ui.TextColor3 = ink
+	ui.BackgroundColor3 = color
+	ui.BorderSizePixel = 0
+	ui.Selectable = false
+	ui.AutoLocalize = false
+	ui.ZIndex = z
+	ui:SetAttribute("Rest", color)
+	ui:SetAttribute("Pressed", color:Lerp(Color3.new(0, 0, 0), 0.18))
+	ui.Parent = parent
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Color = ColorSequence.new(lighten(color, 0.28), color)
+	gradient.Parent = ui
+	return ui
+end
+
+local function place(gui: GuiObject, x: number, y: number, w: number, h: number)
+	gui.Position = UDim2.fromOffset(math.floor(x), math.floor(y))
+	gui.Size = UDim2.fromOffset(math.max(0, math.floor(w)), math.max(0, math.floor(h)))
+end
+
+local function padScore(n: number): string
+	local text = tostring(math.max(0, math.floor(n)))
+	if #text < 5 then
+		return string.rep("0", 5 - #text) .. text
+	end
+	return text
+end
+
+local function powerText(paused: boolean): string
+	if paused then
+		return '<font color="#303238"><b>OFF</b></font>    ·    <font color="#84868C">ON</font>'
+	end
+	return '<font color="#84868C">OFF</font>    ·    <font color="#303238"><b>ON</b></font>'
+end
+
+function ConsoleGui.mount(parent: Instance, bus)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "DinoConsole"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 20
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	pcall(function()
+		gui.ScreenInsets = Enum.ScreenInsets.None
+	end)
+	gui.Parent = parent
+
+	local root = Instance.new("Frame")
+	root.Name = "Root"
+	root.BackgroundTransparency = 1
+	root.Size = UDim2.fromScale(1, 1)
+	root.BorderSizePixel = 0
+	root.Parent = gui
+
+	local topFill = fill(root, SHELL, 1)
+	local leftFill = fill(root, SHELL, 1)
+	local rightFill = fill(root, SHELL, 1)
+	local bottomFill = fill(root, SHELL, 1)
+	local bezelTop = fill(root, BEZEL, 2)
+	local bezelBottom = fill(root, BEZEL, 2)
+	local bezelLeft = fill(root, BEZEL, 2)
+	local bezelRight = fill(root, BEZEL, 2)
+	local titleStrip = fill(root, STRIP, 2)
+
+	local zControls = 4
+	local power = button(root, "", SHELL, INK, zControls)
+	power.RichText = true
+	power.Text = powerText(false)
+	power.TextSize = 13
+	power.FontFace = FONT
+	corner(power, 0, 6)
+
+	local topTitle = label(root, "DINO RUNNER 3D", zControls)
+	topTitle.FontFace = FONT
+	topTitle.TextSize = 13
+	topTitle.TextXAlignment = Enum.TextXAlignment.Center
+
+	local soundPill = button(root, "SOUND", WHITE, INK, zControls)
+	soundPill.TextSize = 12
+	corner(soundPill, 1, 0)
+	stroke(soundPill, SHELL_DARK, 1)
+
+	local pausePill = button(root, "II  PAUSE", WHITE, INK, zControls)
+	pausePill.TextSize = 13
+	corner(pausePill, 1, 0)
+	stroke(pausePill, SHELL_DARK, 1)
+
+	local speaker = button(root, "SND", WHITE, INK, zControls)
+	speaker.TextSize = 12
+	corner(speaker, 1, 0)
+	stroke(speaker, SHELL_DARK, 1)
+
+	local touchLabel = label(root, "TOUCH CONTROLS", zControls)
+	touchLabel.FontFace = FONT
+	touchLabel.TextColor3 = INK_DIM
+	touchLabel.TextSize = 12
+	touchLabel.TextXAlignment = Enum.TextXAlignment.Center
+
+	local bottomTitle = label(root, "D I N O   R U N N E R   3 D", zControls)
+	bottomTitle.TextColor3 = Color3.fromRGB(236, 236, 238)
+	bottomTitle.TextSize = 13
+	bottomTitle.TextXAlignment = Enum.TextXAlignment.Center
+	bottomTitle.ZIndex = 3
+
+	local function dpadButton(symbol: string): TextButton
+		local ui = button(root, symbol, WHITE, INK, zControls)
+		corner(ui, 0, 10)
+		stroke(ui, SHELL_DARK, 1)
+		return ui
+	end
+
+	local dpadUp = dpadButton("^")
+	local dpadDown = dpadButton("v")
+	local dpadLeft = dpadButton("<")
+	local dpadRight = dpadButton(">")
+
+	local jumpBtn = button(root, "JUMP", BLUE, WHITE, zControls)
+	local duckBtn = button(root, "DUCK", YELLOW, YELLOW_INK, zControls)
+	local boostBtn = button(root, "BOOST", RED, WHITE, zControls)
+	for _, action in { jumpBtn, duckBtn, boostBtn } do
+		corner(action, 1, 0)
+		stroke(action, Color3.new(1, 1, 1), 2)
+		local padding = Instance.new("UIPadding")
+		padding.Parent = action
+	end
+	local function subline(owner: TextButton, text: string)
+		local sub = label(owner, text, zControls + 1)
+		sub.Name = "Sub"
+		sub.TextColor3 = owner.TextColor3
+		sub.AnchorPoint = Vector2.new(0.5, 1)
+		sub.Position = UDim2.new(0.5, 0, 1, -4)
+		sub.Size = UDim2.new(1, -6, 0, 14)
+		sub.TextXAlignment = Enum.TextXAlignment.Center
+	end
+	subline(duckBtn, "SLIDE")
+	subline(boostBtn, "RUN")
+
+	local windowBtn = button(root, "WINDOW", WHITE, INK, zControls)
+	windowBtn.TextSize = 12
+	corner(windowBtn, 1, 0)
+	stroke(windowBtn, SHELL_DARK, 1)
+
+	local hud = Instance.new("Frame")
+	hud.Name = "Hud"
+	hud.BackgroundTransparency = 1
+	hud.BorderSizePixel = 0
+	hud.Active = false
+	hud.ZIndex = 3
+	hud.Parent = root
+
+	local flash = fill(hud, Color3.new(1, 1, 1), 1)
+	flash.Size = UDim2.fromScale(1, 1)
+	flash.BackgroundTransparency = 1
+	flash.Active = false
+
+	local score = label(hud, "HI 00000   00000", 2)
+	score.FontFace = FONT_MONO
+	score.TextColor3 = Color3.new(1, 1, 1)
+	score.TextXAlignment = Enum.TextXAlignment.Right
+	score.AnchorPoint = Vector2.new(1, 0)
+	score.Position = UDim2.new(1, -10, 0, 8)
+	score.Size = UDim2.new(1, -20, 0, 26)
+	score.TextSize = 20
+
+	local banner = fill(hud, Color3.new(0, 0, 0), 2)
+	banner.BackgroundTransparency = 0.4
+	banner.AnchorPoint = Vector2.new(0.5, 0.5)
+	banner.Position = UDim2.fromScale(0.5, 0.46)
+	banner.Size = UDim2.fromScale(0.84, 0.36)
+	corner(banner, 0, 14)
+
+	local bannerTitle = label(banner, "DINO RUNNER 3D", 3)
+	bannerTitle.TextColor3 = WHITE
+	bannerTitle.Size = UDim2.new(1, -12, 0.34, 0)
+	bannerTitle.Position = UDim2.fromScale(0, 0.06)
+	bannerTitle.TextScaled = true
+	bannerTitle.TextXAlignment = Enum.TextXAlignment.Center
+
+	local bannerBody = label(banner, "TAP JUMP TO RUN", 3)
+	bannerBody.TextColor3 = WHITE
+	bannerBody.FontFace = FONT_MONO
+	bannerBody.Size = UDim2.new(1, -12, 0.28, 0)
+	bannerBody.Position = UDim2.fromScale(0, 0.38)
+	bannerBody.TextScaled = true
+	bannerBody.TextXAlignment = Enum.TextXAlignment.Center
+
+	local touchHint = if UserInputService.TouchEnabled
+		then "Blue jump    ·    Yellow duck    ·    Red boost"
+		else "Space jump    ·    Down duck    ·    Right boost"
+	local bannerHint = label(banner, touchHint, 3)
+	bannerHint.TextColor3 = Color3.fromRGB(210, 214, 220)
+	bannerHint.FontFace = FONT
+	bannerHint.Size = UDim2.new(1, -16, 0.22, 0)
+	bannerHint.Position = UDim2.fromScale(0, 0.7)
+	bannerHint.TextScaled = true
+	bannerHint.TextXAlignment = Enum.TextXAlignment.Center
+
+	local dimmer = fill(root, Color3.new(0, 0, 0), 6)
+	dimmer.BackgroundTransparency = 0.45
+	dimmer.Visible = false
+	dimmer.Active = true
+	dimmer.Size = UDim2.fromScale(1, 1)
+
+	local card = fill(root, SHELL, 7)
+	card.Visible = false
+	card.AutomaticSize = Enum.AutomaticSize.Y
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	corner(card, 0, 16)
+	stroke(card, SHELL_DARK, 1)
+	local cardPad = Instance.new("UIPadding")
+	cardPad.PaddingTop = UDim.new(0, 14)
+	cardPad.PaddingBottom = UDim.new(0, 14)
+	cardPad.PaddingLeft = UDim.new(0, 14)
+	cardPad.PaddingRight = UDim.new(0, 14)
+	cardPad.Parent = card
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Vertical
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.Padding = UDim.new(0, 8)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = card
+
+	local function cardButton(text: string, order: number, widthScale: number): TextButton
+		local ui = button(card, text, WHITE, INK, 8)
+		ui.LayoutOrder = order
+		ui.Size = UDim2.new(widthScale, 0, 0, 36)
+		ui.TextSize = 14
+		corner(ui, 1, 0)
+		stroke(ui, SHELL_DARK, 1)
+		return ui
+	end
+
+	local pausedTitle = label(card, "PAUSED", 8)
+	pausedTitle.LayoutOrder = 1
+	pausedTitle.Size = UDim2.new(1, 0, 0, 28)
+	pausedTitle.TextSize = 22
+	pausedTitle.TextXAlignment = Enum.TextXAlignment.Center
+
+	local screenLabel = label(card, "SCREEN", 8)
+	screenLabel.LayoutOrder = 2
+	screenLabel.TextColor3 = INK_DIM
+	screenLabel.FontFace = FONT
+	screenLabel.Size = UDim2.new(1, 0, 0, 16)
+	screenLabel.TextSize = 12
+	screenLabel.TextXAlignment = Enum.TextXAlignment.Center
+
+	local stepRow = Instance.new("Frame")
+	stepRow.BackgroundTransparency = 1
+	stepRow.LayoutOrder = 3
+	stepRow.Size = UDim2.new(1, 0, 0, 36)
+	stepRow.Parent = card
+	local smaller = cardButton("−", 0, 0)
+	smaller.Parent = stepRow
+	smaller.Size = UDim2.fromOffset(44, 36)
+	smaller.Position = UDim2.new(0, 0, 0, 0)
+	local stepName = label(stepRow, "LARGE", 8)
+	stepName.Size = UDim2.new(1, -100, 1, 0)
+	stepName.Position = UDim2.fromOffset(50, 0)
+	stepName.TextXAlignment = Enum.TextXAlignment.Center
+	stepName.TextSize = 16
+	local bigger = cardButton("+", 0, 0)
+	bigger.Parent = stepRow
+	bigger.AnchorPoint = Vector2.new(1, 0)
+	bigger.Position = UDim2.fromScale(1, 0)
+	bigger.Size = UDim2.fromOffset(44, 36)
+
+	local fullscreenBtn = cardButton("FULLSCREEN", 4, 1)
+	local soundBtn = cardButton("SOUND ON", 5, 1)
+	local resumeBtn = cardButton("RESUME", 6, 1)
+	resumeBtn.BackgroundColor3 = BLUE
+	resumeBtn.TextColor3 = WHITE
+	resumeBtn:SetAttribute("Rest", BLUE)
+	resumeBtn:SetAttribute("Pressed", BLUE:Lerp(Color3.new(0, 0, 0), 0.18))
+	local resumeGradient = resumeBtn:FindFirstChildOfClass("UIGradient")
+	if resumeGradient then
+		resumeGradient.Color = ColorSequence.new(lighten(BLUE, 0.25), BLUE)
+	end
+	local restartBtn = cardButton("RESTART", 7, 1)
+
+	local function suppressFor(seconds: number)
+		bus.suppressJump = true
+		task.delay(seconds, function()
+			bus.suppressJump = false
+		end)
+	end
+
+	local function pressColor(ui: TextButton, down: boolean)
+		local color = if down then ui:GetAttribute("Pressed") else ui:GetAttribute("Rest")
+		if typeof(color) == "Color3" then
+			ui.BackgroundColor3 = color
+		end
+	end
+
+	local function bindHold(ui: TextButton, control: string)
+		ui.InputBegan:Connect(function(input)
+			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+			bus.suppressJump = true
+			bus.setHeld("pad-" .. control, control, true)
+			pressColor(ui, true)
+		end)
+		ui.InputEnded:Connect(function(input)
+			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+			bus.setHeld("pad-" .. control, control, false)
+			pressColor(ui, false)
+			suppressFor(0.18)
+		end)
+	end
+
+	local function bindTap(ui: TextButton, fn)
+		ui.InputBegan:Connect(function(input)
+			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+			pressColor(ui, true)
+			fn()
+			suppressFor(0.18)
+		end)
+		ui.InputEnded:Connect(function(input)
+			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+			pressColor(ui, false)
+		end)
+	end
+
+	bindTap(dpadUp, function()
+		bus.queueJump()
+	end)
+	bindHold(dpadDown, "duck")
+	bindHold(dpadLeft, "slow")
+	bindHold(dpadRight, "boost")
+	bindTap(jumpBtn, function()
+		bus.queueJump()
+	end)
+	bindHold(duckBtn, "duck")
+	bindHold(boostBtn, "boost")
+
+	local function click(fn)
+		return function()
+			bus.command:fire({ kind = "cue", name = "click" })
+			fn()
+		end
+	end
+
+	bindTap(power, click(function()
+		bus.command:fire({ kind = "pause" })
+	end))
+	bindTap(pausePill, click(function()
+		bus.command:fire({ kind = "pause" })
+	end))
+	bindTap(soundPill, click(function()
+		bus.setPref("sound", not bus.prefs.sound)
+	end))
+	bindTap(speaker, click(function()
+		bus.setPref("sound", not bus.prefs.sound)
+	end))
+	bindTap(windowBtn, click(function()
+		bus.setPref("fullscreen", false)
+	end))
+	bindTap(smaller, click(function()
+		bus.setPref("screenStep", math.clamp((bus.prefs.screenStep or 3) - 1, 1, 5))
+	end))
+	bindTap(bigger, click(function()
+		bus.setPref("screenStep", math.clamp((bus.prefs.screenStep or 3) + 1, 1, 5))
+	end))
+	bindTap(fullscreenBtn, click(function()
+		bus.setPref("fullscreen", not bus.prefs.fullscreen)
+	end))
+	bindTap(soundBtn, click(function()
+		bus.setPref("sound", not bus.prefs.sound)
+	end))
+	bindTap(resumeBtn, click(function()
+		if bus.paused then
+			bus.command:fire({ kind = "pause" })
+		end
+	end))
+	bindTap(restartBtn, click(function()
+		bus.command:fire({ kind = "restart" })
+	end))
+
+	local holdBits = { dpadUp, dpadDown, dpadLeft, dpadRight, jumpBtn, duckBtn, boostBtn, pausePill, soundPill, speaker, power, windowBtn }
+
+	local function fitAction(ui: TextButton, size: number)
+		local sub = ui:FindFirstChild("Sub")
+		local padding = ui:FindFirstChildOfClass("UIPadding")
+		if sub and sub:IsA("TextLabel") and sub.Text ~= "" then
+			ui.TextYAlignment = Enum.TextYAlignment.Top
+			ui.TextSize = math.max(12, math.floor(size * 0.2))
+			sub.TextSize = math.max(9, math.floor(size * 0.12))
+			if padding then
+				padding.PaddingTop = UDim.new(0, math.floor(size * 0.24))
+			end
+		else
+			ui.TextYAlignment = Enum.TextYAlignment.Center
+			ui.TextSize = math.max(13, math.floor(size * 0.22))
+			if padding then
+				padding.PaddingTop = UDim.new(0, 0)
+			end
+		end
+	end
+
+	local function setTranslucent(on: boolean)
+		local alpha = if on then 0.22 else 0
+		for _, ui in holdBits do
+			ui.BackgroundTransparency = alpha
+			local gradient = ui:FindFirstChildOfClass("UIGradient")
+			if gradient then
+				gradient.Transparency = NumberSequence.new(alpha)
+			end
+		end
+	end
+
+	-- mode: "both" (portrait), "dpad" (left column), or "actions" (right column).
+	local function placeCluster(areaX, areaY, areaW, areaH, translucent: boolean, mode: string?)
+		local showDpad = mode ~= "actions"
+		local showActions = mode ~= "dpad"
+		local cell = math.clamp(math.floor(math.min(areaH * 0.3, areaW * (if showActions then 0.16 else 0.3))), 42, 76)
+		local blue = math.clamp(math.floor(math.min(areaH * 0.48, areaW * (if showDpad then 0.28 else 0.42))), 64, 112)
+		blue = math.min(blue, math.max(56, math.floor((areaH - 12) / 1.75)))
+		local gap = math.floor(cell * 0.16)
+		local cluster = cell * 3 + gap * 2
+		local yellow = math.floor(blue * 0.76)
+		local red = math.floor(blue * 0.6)
+		local need = 0
+		if showDpad then
+			need += cluster
+		end
+		if showActions then
+			need += yellow + blue + gap * 2
+		end
+		if showDpad and showActions then
+			need += gap
+		end
+		if need > areaW and need > 0 then
+			local scale = areaW / need
+			cell = math.max(40, math.floor(cell * scale))
+			blue = math.max(58, math.floor(blue * scale))
+			yellow = math.floor(blue * 0.76)
+			red = math.floor(blue * 0.6)
+			gap = math.floor(cell * 0.16)
+			cluster = cell * 3 + gap * 2
+		end
+		if showDpad then
+			local dpadX = areaX + math.max(0, math.floor((areaW - cluster) / 2))
+			if showActions then
+				dpadX = areaX
+			end
+			local dpadY = areaY + math.max(0, math.floor((areaH - cluster) / 2))
+			place(dpadUp, dpadX + cell + gap, dpadY, cell, cell)
+			place(dpadLeft, dpadX, dpadY + cell + gap, cell, cell)
+			place(dpadRight, dpadX + 2 * (cell + gap), dpadY + cell + gap, cell, cell)
+			place(dpadDown, dpadX + cell + gap, dpadY + 2 * (cell + gap), cell, cell)
+			for _, ui in { dpadUp, dpadDown, dpadLeft, dpadRight } do
+				ui.TextSize = math.floor(cell * 0.42)
+			end
+		end
+		if showActions then
+			local blueX = areaX + areaW - blue
+			local blueY = areaY + areaH - blue
+			local yellowX = blueX - yellow - math.max(10, math.floor(blue * 0.14))
+			local yellowY = blueY + math.floor((blue - yellow) * 0.35)
+			local redX = blueX + blue - red
+			local redY = math.max(areaY, blueY - red - math.max(8, math.floor(blue * 0.1)))
+			place(jumpBtn, blueX, blueY, blue, blue)
+			place(duckBtn, yellowX, yellowY, yellow, yellow)
+			place(boostBtn, redX, redY, red, red)
+			fitAction(jumpBtn, blue)
+			fitAction(duckBtn, yellow)
+			fitAction(boostBtn, red)
+		end
+		setTranslucent(translucent)
+	end
+
+	local function refreshLabels()
+		local step = math.clamp(bus.prefs.screenStep or 3, 1, 5)
+		stepName.Text = STEP_NAMES[step] or "LARGE"
+		local soundOn = bus.prefs.sound ~= false
+		soundPill.Text = if soundOn then "SOUND" else "MUTED"
+		speaker.Text = if soundOn then "SND" else "OFF"
+		soundBtn.Text = if soundOn then "SOUND ON" else "SOUND OFF"
+		fullscreenBtn.Text = if bus.prefs.fullscreen then "EXIT FULLSCREEN" else "FULLSCREEN"
+		power.Text = powerText(bus.paused)
+	end
+
+	local function layout()
+		local size = root.AbsoluteSize
+		local w = size.X
+		local h = size.Y
+		if w < 8 or h < 8 then
+			return
+		end
+		local fullscreen = bus.prefs.fullscreen == true
+		local step = math.clamp(math.floor(bus.prefs.screenStep or 3), 1, 5)
+		local t = (step - 1) / 4
+		local landscape = w > h * 1.12
+		local guiInset = game:GetService("GuiService"):GetGuiInset()
+		local padTop = math.max(8, guiInset.Y)
+		local padBottom = 12
+		refreshLabels()
+
+		local hole = { x = 0, y = 0, w = w, h = h }
+		if not fullscreen then
+			if landscape then
+				local topH = 34
+				local titleH = 26
+				local side = math.floor(math.clamp(w * (0.24 - 0.05 * t), 132, 240))
+				local rightW = math.floor(side * 1.15)
+				local bezel = 8
+				hole = {
+					x = side + bezel,
+					y = padTop + topH + bezel,
+					w = w - side - rightW - bezel * 2,
+					h = h - padTop - padBottom - topH - titleH - bezel * 2,
+				}
+				place(power, 8, padTop + (topH - 24) / 2, math.min(104, side - 16), 24)
+				place(pausePill, w - rightW + 6, padTop + (topH - 28) / 2, 72, 28)
+				place(soundPill, w - 78, padTop + (topH - 26) / 2, 70, 26)
+				place(topTitle, side, padTop, w - side - rightW, topH)
+				touchLabel.Visible = false
+				local columnTop = padTop + topH + 8
+				local columnH = h - padTop - padBottom - topH - titleH - 16
+				placeCluster(10, columnTop, side - 16, columnH, false, "dpad")
+				placeCluster(w - rightW + 8, columnTop, rightW - 16, columnH, false, "actions")
+			else
+				local topH = 36
+				local titleH = 30
+				local share = 0.46 + 0.26 * t
+				local screenH = math.floor((h - padTop - padBottom - topH - titleH) * share)
+				local bezel = 9
+				hole = {
+					x = bezel,
+					y = padTop + topH + bezel,
+					w = w - bezel * 2,
+					h = screenH - bezel * 2,
+				}
+				place(power, 10, padTop + (topH - 24) / 2, 112, 24)
+				place(topTitle, 120, padTop, math.max(40, w - 230), topH)
+				place(soundPill, w - 88, padTop + (topH - 26) / 2, 76, 26)
+				local panelY = padTop + topH + screenH
+				local panelH = h - padBottom - titleH - panelY
+				place(pausePill, 12, panelY + 8, 108, 32)
+				place(speaker, w - 58, panelY + 8, 46, 32)
+				place(touchLabel, 120, panelY + 8, math.max(40, w - 190), 32)
+				touchLabel.Visible = true
+				placeCluster(12, panelY + 46, w - 24, math.max(120, panelH - 54), false)
+			end
+			local stripH = if landscape then 26 else 30
+			place(titleStrip, 0, h - padBottom - stripH, w, stripH)
+			place(bottomTitle, 0, titleStrip.Position.Y.Offset, w, titleStrip.Size.Y.Offset)
+		else
+			local header = padTop + 40
+			place(power, 10, padTop + 6, 112, 26)
+			place(pausePill, 130, padTop + 6, 108, 28)
+			place(windowBtn, w - 96, padTop + 6, 84, 28)
+			place(soundPill, w - 186, padTop + 6, 82, 28)
+			speaker.Visible = false
+			touchLabel.Visible = false
+			if landscape then
+				local columnW = math.clamp(math.floor(w * 0.22), 140, 220)
+				placeCluster(8, header, columnW, h - header - padBottom - 8, true, "dpad")
+				placeCluster(w - columnW - 8, header, columnW, h - header - padBottom - 8, true, "actions")
+			else
+				local band = math.clamp(math.floor(h * 0.34), 168, 280)
+				placeCluster(12, h - padBottom - band, w - 24, band - 8, true)
+			end
+		end
+
+		windowBtn.Visible = fullscreen
+		speaker.Visible = not fullscreen and not landscape
+		soundPill.Visible = (not fullscreen) or w >= 500
+		hole.w = math.max(20, hole.w)
+		hole.h = math.max(20, hole.h)
+		titleStrip.Visible = not fullscreen
+		bottomTitle.Visible = not fullscreen
+		topTitle.Visible = not fullscreen
+		for _, piece in { topFill, leftFill, rightFill, bottomFill, bezelTop, bezelBottom, bezelLeft, bezelRight } do
+			piece.Visible = not fullscreen
+		end
+
+		if not fullscreen then
+			place(topFill, 0, 0, w, hole.y)
+			place(leftFill, 0, hole.y, hole.x, hole.h)
+			place(rightFill, hole.x + hole.w, hole.y, w - (hole.x + hole.w), hole.h)
+			place(bottomFill, 0, hole.y + hole.h, w, h - (hole.y + hole.h))
+			local thickness = 8
+			place(bezelTop, hole.x - thickness, hole.y - thickness, hole.w + thickness * 2, thickness)
+			place(bezelBottom, hole.x - thickness, hole.y + hole.h, hole.w + thickness * 2, thickness)
+			place(bezelLeft, hole.x - thickness, hole.y, thickness, hole.h)
+			place(bezelRight, hole.x + hole.w, hole.y, thickness, hole.h)
+		end
+
+		place(hud, hole.x, hole.y, hole.w, hole.h)
+		card.Position = UDim2.fromOffset(hole.x + hole.w * 0.5, hole.y + hole.h * 0.5)
+		card.Size = UDim2.fromOffset(math.clamp(hole.w - 28, 180, 320), 0)
+
+		local camera = workspace.CurrentCamera
+		local viewport = if camera then camera.ViewportSize else Vector2.new(w, h)
+		if viewport.X < 1 or viewport.Y < 1 then
+			viewport = Vector2.new(w, h)
+		end
+		local origin = root.AbsolutePosition
+		bus.view.x = (origin.X + hole.x) / viewport.X
+		bus.view.y = (origin.Y + hole.y) / viewport.Y
+		bus.view.w = hole.w / viewport.X
+		bus.view.h = hole.h / viewport.Y
+		bus.view.fullscreen = fullscreen
+	end
+
+	local shownScore = ""
+	local shownPaused = false
+	local function present(snap)
+		local line = "HI " .. padScore(snap.highScore) .. "   " .. padScore(snap.score)
+		if line ~= shownScore then
+			score.Text = line
+			shownScore = line
+		end
+		flash.BackgroundTransparency = 1 - (snap.flash or 0) * 0.32
+		local paused = snap.paused == true
+		if paused ~= shownPaused then
+			shownPaused = paused
+			power.Text = powerText(paused)
+			card.Visible = paused
+			dimmer.Visible = paused
+		end
+		local showBanner = snap.phase ~= "running" and not paused
+		banner.Visible = showBanner
+		if snap.phase == "dead" then
+			bannerTitle.Text = "GAME OVER"
+			bannerBody.Text = padScore(snap.score)
+			bannerHint.Text = "TAP JUMP TO RESTART"
+			bannerHint.TextTransparency = 0
+		elseif snap.phase == "ready" then
+			bannerTitle.Text = "DINO RUNNER 3D"
+			bannerBody.Text = "TAP JUMP TO RUN"
+			bannerHint.Text = touchHint
+			bannerHint.TextTransparency = 0.05 + 0.4 * (0.5 + 0.5 * math.sin(os.clock() * 3))
+		end
+	end
+
+	bus.presented:connect(present)
+	bus.settings:connect(function()
+		layout()
+	end)
+	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	task.defer(layout)
+	return gui
+end
+
+return ConsoleGui
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="25">
+        <Properties>
+          <string name="Name">InputAdapter</string>
+          <string name="Source"><![CDATA[-- Keyboard, mouse, gamepad, and touch-swipe input.
+-- Touch buttons live in ConsoleGui and call the same Bus helpers.
+
+local UserInputService = game:GetService("UserInputService")
+
+local InputAdapter = {}
+
+local JUMP = {
+	[Enum.KeyCode.Space] = true,
+	[Enum.KeyCode.Up] = true,
+	[Enum.KeyCode.W] = true,
+	[Enum.KeyCode.ButtonA] = true,
+}
+
+local DUCK = {
+	[Enum.KeyCode.Down] = true,
+	[Enum.KeyCode.S] = true,
+	[Enum.KeyCode.ButtonB] = true,
+	[Enum.KeyCode.DPadDown] = true,
+}
+
+local BOOST = {
+	[Enum.KeyCode.Right] = true,
+	[Enum.KeyCode.D] = true,
+	[Enum.KeyCode.LeftShift] = true,
+	[Enum.KeyCode.ButtonR2] = true,
+	[Enum.KeyCode.ButtonX] = true,
+	[Enum.KeyCode.DPadRight] = true,
+}
+
+local SLOW = {
+	[Enum.KeyCode.Left] = true,
+	[Enum.KeyCode.A] = true,
+	[Enum.KeyCode.ButtonL2] = true,
+	[Enum.KeyCode.DPadLeft] = true,
+}
+
+function InputAdapter.bind(bus)
+	local duckKeys = {}
+	local boostKeys = {}
+	local slowKeys = {}
+
+	local function sync(map, control)
+		bus.setHeld("keys", control, next(map) ~= nil)
+	end
+
+	local function press(map, control, key)
+		map[key] = true
+		sync(map, control)
+	end
+
+	local function release(map, control, key)
+		if map[key] == nil then
+			return
+		end
+		map[key] = nil
+		sync(map, control)
+	end
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if input.UserInputType == Enum.UserInputType.Touch then
+			return
+		end
+		if processed then
+			return
+		end
+		local key = input.KeyCode
+		if JUMP[key] or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			bus.queueJump()
+		elseif DUCK[key] then
+			press(duckKeys, "duck", key)
+		elseif BOOST[key] then
+			press(boostKeys, "boost", key)
+		elseif SLOW[key] then
+			press(slowKeys, "slow", key)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		local key = input.KeyCode
+		release(duckKeys, "duck", key)
+		release(boostKeys, "boost", key)
+		release(slowKeys, "slow", key)
+	end)
+
+	-- Tap the 3D view to jump. Swipe down to duck. Buttons set bus.suppressJump.
+	local touchOrigin: Vector2? = nil
+	local touchBlocked = false
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if input.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		touchOrigin = Vector2.new(input.Position.X, input.Position.Y)
+		touchBlocked = processed or bus.suppressJump
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType ~= Enum.UserInputType.Touch or not touchOrigin then
+			return
+		end
+		local origin = touchOrigin
+		touchOrigin = nil
+		if touchBlocked or bus.suppressJump then
+			return
+		end
+		local dy = input.Position.Y - origin.Y
+		if dy > 56 then
+			bus.setHeld("swipe", "duck", true)
+			task.delay(0.32, function()
+				bus.setHeld("swipe", "duck", false)
+			end)
+		elseif math.abs(dy) < 28 and math.abs(input.Position.X - origin.X) < 28 then
+			bus.queueJump()
+		end
+	end)
+end
+
+return InputAdapter
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="LocalScript" referent="26">
+        <Properties>
+          <string name="Name">Main</string>
+          <string name="Source"><![CDATA[-- Client driver. Owns the simulator and pushes its snapshot to the renderer and the bus.
+-- Input, the console, audio, and saving talk through Bus so they can be replaced.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Bus = require(Shared:WaitForChild("Bus"))
+local Config = require(Shared:WaitForChild("Config"))
+local Sim = require(Shared:WaitForChild("Sim"))
+
+local RenderAdapter = require(script.Parent:WaitForChild("RenderAdapter"))
+local InputAdapter = require(script.Parent:WaitForChild("InputAdapter"))
+local AudioAdapter = require(script.Parent:WaitForChild("AudioAdapter"))
+local SettingsAdapter = require(script.Parent:WaitForChild("SettingsAdapter"))
+
+local camera = workspace.CurrentCamera
+if camera then
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.FieldOfView = Config.camera.fov
+	camera.CFrame = CFrame.lookAt(
+		Vector3.new(Config.camera.back, Config.camera.up, Config.camera.side),
+		Vector3.new(Config.camera.lookAhead, Config.camera.lookUp, 0)
+	)
+end
+
+local sim = Sim.new(Config)
+local render = RenderAdapter.mount(Config)
+local audio = AudioAdapter.mount(Bus)
+local settings = SettingsAdapter.mount(Bus)
+InputAdapter.bind(Bus)
+
+Bus.command:connect(function(cmd)
+	if cmd.kind == "pause" then
+		Bus.paused = not Bus.paused
+		sim:setPaused(Bus.paused)
+	elseif cmd.kind == "restart" then
+		Bus.paused = false
+		sim:setPaused(false)
+		sim:restartToReady()
+	elseif cmd.kind == "cue" and type(cmd.name) == "string" then
+		audio:play(cmd.name)
+	end
+end)
+
+sim.cued:connect(function(name)
+	audio:play(name)
+end)
+
+sim.gameOver:connect(function(score)
+	task.spawn(function()
+		local official = settings:submitScore(score)
+		if official then
+			sim:setHighScore(official)
+		end
+	end)
+end)
+
+local function hideCore()
+	for _ = 1, 8 do
+		local ok = pcall(function()
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.EmotesMenu, false)
+			StarterGui:SetCore("ResetButtonCallback", false)
+		end)
+		if ok then
+			return
+		end
+		task.wait(0.25)
+	end
+end
+
+local function disableDefaultControls()
+	local player = Players.LocalPlayer
+	local scripts = player:FindFirstChild("PlayerScripts")
+	if not scripts then
+		return
+	end
+	local moduleScript = scripts:FindFirstChild("PlayerModule")
+	if not moduleScript then
+		return
+	end
+	local ok, playerModule = pcall(require, moduleScript)
+	if ok and type(playerModule.GetControls) == "function" then
+		local controlsOk, controls = pcall(function()
+			return playerModule:GetControls()
+		end)
+		if controlsOk and controls then
+			pcall(function()
+				controls:Disable()
+			end)
+		end
+	end
+end
+
+task.spawn(function()
+	hideCore()
+	disableDefaultControls()
+	local profile = settings:load()
+	if profile then
+		if type(profile.highScore) == "number" then
+			sim:setHighScore(profile.highScore)
+		end
+		settings:applyLoaded(profile)
+	end
+end)
+
+RunService:BindToRenderStep("DinoRunner", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	dt = math.clamp(dt, 0, 1 / 20)
+	if Bus.consumeJump() then
+		if Bus.paused then
+			Bus.paused = false
+		else
+			sim:jump()
+		end
+	end
+	sim:setPaused(Bus.paused)
+	sim:setDuck(Bus.isHeld("duck"))
+	sim:setBoost(Bus.isHeld("boost"))
+	sim:setSlow(Bus.isHeld("slow"))
+	local snap = sim:step(dt)
+	render:draw(snap, Bus.view)
+	Bus.presented:fire(snap)
+end)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="27">
+        <Properties>
+          <string name="Name">RenderAdapter</string>
+          <string name="Source"><![CDATA[-- Turns a sim snapshot into parts, neon, and a scripted camera.
+-- The simulator never sees Instances. Pass the normalized view rectangle
+-- from the console (origin top-left) so the dino sits in the screen hole.
+
+local Workspace = game:GetService("Workspace")
+
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Sprites = require(Shared:WaitForChild("Sprites"))
+
+local DINO_FRAMES = {
+	stand = true,
+	run1 = true,
+	run2 = true,
+	duck1 = true,
+	duck2 = true,
+}
+
+local SEG_LEN = 96
+local SEG_WIDTH = 90
+local SEG_COUNT = 8
+
+local RenderAdapter = {}
+RenderAdapter.__index = RenderAdapter
+
+local function rgb(channels)
+	return Color3.fromRGB(channels[1], channels[2], channels[3])
+end
+
+local function basePart(): Part
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	return part
+end
+
+local function capture(model: Model)
+	local list = {}
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			table.insert(list, {
+				part = descendant,
+				cf = descendant.CFrame,
+			})
+		end
+	end
+	return list
+end
+
+local function place(list, pose: CFrame)
+	for _, item in list do
+		item.part.CFrame = pose * item.cf
+	end
+end
+
+function RenderAdapter.mount(config)
+	local palette = config.palette
+	local voxel = config.voxel
+	local folder = Instance.new("Folder")
+	folder.Name = "DinoRunnerVisuals"
+	folder.Parent = Workspace
+
+	local neon = rgb(palette.neon)
+	local groundColor = rgb(palette.ground)
+	local dinoColor = rgb(palette.dino)
+	local eyeColor = rgb(palette.eye)
+	local obstacleColor = rgb(palette.obstacle)
+
+	local function buildDino(name: string): Model
+		local rows = Sprites.frames[name]
+		local model = Instance.new("Model")
+		model.Name = name
+		local nRows = #rows
+		for rowIndex, row in rows do
+			for col = 1, #row do
+				if string.sub(row, col, col) == "#" then
+					local part = basePart()
+					part.Name = "Voxel"
+					part.Material = Enum.Material.SmoothPlastic
+					part.Color = dinoColor
+					part.Size = Vector3.new(voxel.stride - voxel.gap, voxel.stride - voxel.gap, voxel.depth)
+					part.CFrame = CFrame.new((col - 0.5) * voxel.stride, (nRows - rowIndex + 0.5) * voxel.stride, 0)
+					part.Parent = model
+				end
+			end
+		end
+		local eye = Sprites.eyes[name]
+		if eye then
+			local part = basePart()
+			part.Name = "Eye"
+			part.Material = Enum.Material.SmoothPlastic
+			part.Color = eyeColor
+			part.Size = Vector3.new(voxel.stride * 0.62, voxel.stride * 0.62, voxel.stride * 0.38)
+			part.CFrame = CFrame.new(
+				(eye.col - 0.5) * voxel.stride,
+				(nRows - eye.row + 0.5) * voxel.stride,
+				voxel.depth * 0.5 + voxel.stride * 0.1
+			)
+			part.Parent = model
+		end
+		return model
+	end
+
+	local function buildObstacle(name: string): Model
+		local rows = Sprites.frames[name]
+		local model = Instance.new("Model")
+		model.Name = name
+		local nRows = #rows
+		local function bar(c0: number, c1: number, rowIndex: number)
+			local count = c1 - c0 + 1
+			local width = count * voxel.stride - voxel.gap
+			local height = voxel.stride - voxel.gap
+			local depth = voxel.depth
+			local cf = CFrame.new(((c0 + c1) * 0.5 - 0.5) * voxel.stride, (nRows - rowIndex + 0.5) * voxel.stride, 0)
+			local outer = basePart()
+			outer.Name = "Glow"
+			outer.Material = Enum.Material.Neon
+			outer.Color = neon
+			outer.Size = Vector3.new(width, height, depth)
+			outer.CFrame = cf
+			outer.Parent = model
+			local inner = basePart()
+			inner.Name = "Fill"
+			inner.Material = Enum.Material.SmoothPlastic
+			inner.Color = obstacleColor
+			inner.Size = Vector3.new(math.max(width - 0.16, 0.08), math.max(height - 0.16, 0.08), math.max(depth - 0.22, 0.08))
+			inner.CFrame = cf
+			inner.Parent = model
+		end
+		for rowIndex, row in rows do
+			local col = 1
+			while col <= #row do
+				if string.sub(row, col, col) == "#" then
+					local startCol = col
+					while col <= #row and string.sub(row, col, col) == "#" do
+						col += 1
+					end
+					bar(startCol, col - 1, rowIndex)
+				else
+					col += 1
+				end
+			end
+		end
+		return model
+	end
+
+	local function buildSegment(): Model
+		local model = Instance.new("Model")
+		model.Name = "Segment"
+		local ground = basePart()
+		ground.Name = "Ground"
+		ground.Material = Enum.Material.SmoothPlastic
+		ground.Color = groundColor
+		ground.Size = Vector3.new(SEG_LEN, 1.6, SEG_WIDTH)
+		ground.CFrame = CFrame.new(SEG_LEN * 0.5, -0.8, 0)
+		ground.Parent = model
+
+		local function neonBar(size: Vector3, cf: CFrame, transparency: number)
+			local part = basePart()
+			part.Material = Enum.Material.Neon
+			part.Color = neon
+			part.Transparency = transparency
+			part.Size = size
+			part.CFrame = cf
+			part.Parent = model
+		end
+
+		local half = SEG_WIDTH * 0.5
+		for z = -half + 6, half - 6, 8 do
+			neonBar(Vector3.new(SEG_LEN, 0.05, 0.08), CFrame.new(SEG_LEN * 0.5, 0.03, z), 0.42)
+		end
+		for x = 8, SEG_LEN - 1, 8 do
+			neonBar(Vector3.new(0.08, 0.05, SEG_WIDTH), CFrame.new(x, 0.035, 0), 0.62)
+		end
+		neonBar(Vector3.new(SEG_LEN, 0.1, 0.14), CFrame.new(SEG_LEN * 0.5, 0.08, half - 1.4), 0.08)
+		neonBar(Vector3.new(SEG_LEN, 0.1, 0.14), CFrame.new(SEG_LEN * 0.5, 0.08, -half + 1.4), 0.2)
+		for x = 18, SEG_LEN, 32 do
+			neonBar(Vector3.new(0.16, 18, 0.16), CFrame.new(x, 9, -half + 5), 0.18)
+			neonBar(Vector3.new(1.1, 0.12, 0.12), CFrame.new(x, 17.2, -half + 5), 0.28)
+		end
+		local motes = {
+			{ 22, 7, -28 },
+			{ 48, 12, -24 },
+			{ 74, 5.5, -31 },
+		}
+		for _, mote in motes do
+			neonBar(Vector3.new(0.55, 0.55, 0.55), CFrame.new(mote[1], mote[2], mote[3]), 0.1)
+		end
+		return model
+	end
+
+	local frames = {}
+	local frameOffsets = {}
+	for name in pairs(DINO_FRAMES) do
+		local model = buildDino(name)
+		frames[name] = model
+		frameOffsets[name] = capture(model)
+	end
+
+	local templates = {}
+	for name in pairs(Sprites.frames) do
+		if not DINO_FRAMES[name] then
+			templates[name] = buildObstacle(name)
+		end
+	end
+
+	local highlight = Instance.new("Highlight")
+	highlight.Name = "DinoOutline"
+	highlight.FillTransparency = 1
+	highlight.OutlineColor = Color3.new(1, 1, 1)
+	highlight.OutlineTransparency = 0.18
+	highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+
+	local bulb = basePart()
+	bulb.Name = "KeyLight"
+	bulb.Transparency = 1
+	bulb.Size = Vector3.new(0.4, 0.4, 0.4)
+	bulb.Parent = folder
+	local light = Instance.new("PointLight")
+	light.Brightness = 1.7
+	light.Range = 32
+	light.Color = Color3.fromRGB(214, 224, 255)
+	light.Shadows = false
+	light.Parent = bulb
+
+	local segments = {}
+	for index = 1, SEG_COUNT do
+		local model = buildSegment()
+		model.Parent = folder
+		segments[index] = {
+			model = model,
+			offsets = capture(model),
+			at = math.huge,
+		}
+	end
+
+	local camera = Workspace.CurrentCamera
+
+	return setmetatable({
+		config = config,
+		folder = folder,
+		frames = frames,
+		frameOffsets = frameOffsets,
+		templates = templates,
+		visuals = {},
+		highlight = highlight,
+		active = nil :: Model?,
+		bulb = bulb,
+		segments = segments,
+		camera = camera,
+	}, RenderAdapter)
+end
+
+function RenderAdapter:_showFrame(name: string): Model
+	local model = self.frames[name] or self.frames.stand
+	if self.active ~= model then
+		if self.active then
+			self.active.Parent = nil
+		end
+		model.Parent = self.folder
+		self.highlight.Adornee = model
+		self.highlight.Parent = model
+		self.active = model
+	end
+	return model
+end
+
+function RenderAdapter:_poseDino(snap, model: Model)
+	local rows = Sprites.frames[model.Name]
+	local stride = self.config.voxel.stride
+	local width = #rows[1] * stride
+	local height = #rows * stride
+	local feet = CFrame.new(snap.x, snap.y + snap.bob, 0)
+	local pose = feet
+	if snap.tilt ~= 0 then
+		local center = Vector3.new(width * 0.55, height * 0.22, 0)
+		pose = feet * CFrame.new(center) * CFrame.Angles(0, 0, -snap.tilt) * CFrame.new(-center)
+	end
+	place(self.frameOffsets[model.Name], pose)
+	self.bulb.CFrame = CFrame.new(snap.x + width * 0.5, snap.y + snap.bob + height * 0.42, 0.8)
+end
+
+function RenderAdapter:_syncObstacles(snap)
+	local alive = {}
+	for _, obstacle in snap.obstacles do
+		alive[obstacle.id] = true
+		local visual = self.visuals[obstacle.id]
+		if not visual then
+			visual = {}
+			self.visuals[obstacle.id] = visual
+		end
+		if visual.sprite ~= obstacle.sprite then
+			if visual.model then
+				visual.model:Destroy()
+			end
+			local template = self.templates[obstacle.sprite]
+			local clone = template:Clone()
+			clone.Name = "Obstacle" .. tostring(obstacle.id)
+			clone.Parent = self.folder
+			visual.model = clone
+			visual.offsets = capture(clone)
+			visual.sprite = obstacle.sprite
+		end
+		place(visual.offsets, CFrame.new(obstacle.x, obstacle.y, 0))
+	end
+	for id, visual in self.visuals do
+		if not alive[id] then
+			if visual.model then
+				visual.model:Destroy()
+			end
+			self.visuals[id] = nil
+		end
+	end
+end
+
+function RenderAdapter:_syncWorld(dinoX: number)
+	local base = math.floor((dinoX - SEG_LEN * 2) / SEG_LEN) * SEG_LEN
+	for index, segment in self.segments do
+		local x = base + (index - 1) * SEG_LEN
+		if segment.at ~= x then
+			place(segment.offsets, CFrame.new(x, 0, 0))
+			segment.at = x
+		end
+	end
+end
+
+function RenderAdapter:_aimCamera(snap, view)
+	local camera = self.camera or Workspace.CurrentCamera
+	self.camera = camera
+	if not camera then
+		return
+	end
+	local cam = self.config.camera
+	local focus = Vector3.new(snap.x + cam.lookAhead, snap.y + snap.bob + cam.lookUp, 0)
+	local origin = focus + Vector3.new(cam.back, cam.up, cam.side)
+	local cf = CFrame.lookAt(origin, focus)
+	local holeCenter = view.y + view.h * 0.5
+	local delta = 0.5 - holeCenter
+	local fov = cam.fov
+	if snap.boosting then
+		fov += 3
+	elseif snap.slowing then
+		fov -= 1.5
+	end
+	cf = cf * CFrame.Angles(delta * math.rad(fov) * 0.92, 0, 0)
+	if snap.shake > 0 then
+		local mag = snap.shake * 0.32
+		local t = os.clock() * 38
+		cf = cf * CFrame.new(math.sin(t) * mag, math.cos(t * 1.37) * mag * 0.6, 0)
+	end
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.FieldOfView = fov
+	camera.CFrame = cf
+end
+
+function RenderAdapter:draw(snap, view)
+	local model = self:_showFrame(snap.frame)
+	self:_poseDino(snap, model)
+	self:_syncObstacles(snap)
+	self:_syncWorld(snap.x)
+	self:_aimCamera(snap, view)
+end
+
+return RenderAdapter
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="28">
+        <Properties>
+          <string name="Name">SettingsAdapter</string>
+          <string name="Source"><![CDATA[-- Loads and saves the high score and the handheld UI prefs through server remotes.
+-- Failures are swallowed: the run still works with defaults, and a session-only
+-- high score comes back when the server falls back to memory.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SettingsAdapter = {}
+SettingsAdapter.__index = SettingsAdapter
+
+function SettingsAdapter.mount(bus)
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local self = setmetatable({
+		bus = bus,
+		remotes = remotes,
+		suppress = false,
+		dirty = false,
+		token = 0,
+	}, SettingsAdapter)
+
+	bus.settings:connect(function()
+		if self.suppress then
+			return
+		end
+		self.dirty = true
+		self.token += 1
+		local token = self.token
+		task.delay(0.45, function()
+			if token ~= self.token then
+				return
+			end
+			self:_save()
+		end)
+	end)
+
+	return self
+end
+
+function SettingsAdapter:load()
+	for _ = 1, 5 do
+		local ok, profile = pcall(function()
+			return self.remotes.GetProfile:InvokeServer()
+		end)
+		if ok and typeof(profile) == "table" then
+			return profile
+		end
+		task.wait(0.35)
+	end
+	return nil
+end
+
+function SettingsAdapter:applyLoaded(profile)
+	if self.dirty or typeof(profile) ~= "table" then
+		return
+	end
+	self.suppress = true
+	if typeof(profile.settings) == "table" then
+		local settings = profile.settings
+		if typeof(settings.screenStep) == "number" then
+			self.bus.prefs.screenStep = math.clamp(math.floor(settings.screenStep), 1, 5)
+		end
+		if typeof(settings.fullscreen) == "boolean" then
+			self.bus.prefs.fullscreen = settings.fullscreen
+		end
+		if typeof(settings.sound) == "boolean" then
+			self.bus.prefs.sound = settings.sound
+		end
+	end
+	self.bus.settings:fire(self.bus.prefs)
+	self.suppress = false
+end
+
+function SettingsAdapter:submitScore(score: number): number?
+	local ok, official = pcall(function()
+		return self.remotes.SubmitScore:InvokeServer(score)
+	end)
+	if ok and typeof(official) == "number" then
+		return official
+	end
+	return nil
+end
+
+function SettingsAdapter:_save()
+	local prefs = self.bus.prefs
+	pcall(function()
+		self.remotes.SaveSettings:FireServer({
+			screenStep = prefs.screenStep,
+			fullscreen = prefs.fullscreen,
+			sound = prefs.sound,
+		})
+	end)
+end
+
+return SettingsAdapter
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="29">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <float name="Gravity">196.2</float>
+      <bool name="NeedsPivotMigration">false</bool>
+      <bool name="StreamingEnabled">false</bool>
+    </Properties>
+  </Item>
+</roblox>

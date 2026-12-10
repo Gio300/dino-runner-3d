@@ -1,0 +1,82 @@
+{
+  "name": "DinoRunner3D",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "Remotes": {
+        "$className": "Folder",
+        "GetProfile": {
+          "$className": "RemoteFunction"
+        },
+        "SubmitScore": {
+          "$className": "RemoteFunction"
+        },
+        "SaveSettings": {
+          "$className": "RemoteEvent"
+        }
+      }
+    },
+    "ServerScriptService": {
+      "$path": "src/server"
+    },
+    "StarterPlayer": {
+      "$properties": {
+        "EnableMouseLockOption": false
+      },
+      "StarterPlayerScripts": {
+        "$path": "src/client"
+      }
+    },
+    "StarterGui": {
+      "$path": "src/startergui"
+    },
+    "Lighting": {
+      "$properties": {
+        "Ambient": [0.1, 0.1, 0.12],
+        "Brightness": 0,
+        "ClockTime": 0,
+        "GeographicLatitude": 0,
+        "GlobalShadows": false,
+        "OutdoorAmbient": [0.02, 0.02, 0.03],
+        "EnvironmentDiffuseScale": 0,
+        "EnvironmentSpecularScale": 0,
+        "Technology": "ShadowMap",
+        "FogColor": [0, 0, 0],
+        "FogStart": 100,
+        "FogEnd": 240
+      },
+      "DinoBloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.4,
+          "Size": 22,
+          "Threshold": 0.82,
+          "Enabled": true
+        }
+      },
+      "DinoGrade": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Brightness": -0.02,
+          "Contrast": 0.14,
+          "Saturation": -0.12,
+          "Enabled": true
+        }
+      }
+    },
+    "SoundService": {
+      "$properties": {
+        "RespectFilteringEnabled": true
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": false,
+        "Gravity": 196.2
+      }
+    }
+  }
+}
