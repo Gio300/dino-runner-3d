@@ -37,9 +37,31 @@ export const PHYSICS = {
   intro: 0.85,
 };
 
-/** One tap or swipe yaws onto the next cardinal. The move itself stays axis-aligned. */
+/** One tap or swipe yaws onto the next cardinal. Movement snaps; the camera eases. */
 export const TURN = {
   dur: 0.2,
+};
+
+/** Hits before a game over, plus a blink and a slow refill. */
+export const HEALTH = {
+  max: 4,
+  invuln: 0.8,
+  regenDelay: 3.5,
+  regenEvery: 4,
+};
+
+/** Full bar is a higher jump. A second press in the air spends more and flips. */
+export const STAMINA = {
+  max: 1,
+  min: 0.08,
+  regen: 0.34,
+  jumpCost: 0.34,
+  doubleCost: 0.3,
+  powerMul: 1.42,
+};
+
+export const FLIP = {
+  dur: 0.46,
 };
 
 /** Extra margin, in world units, around each cactus silhouette box. */
@@ -47,9 +69,11 @@ export const CACTUS_HIT_MARGIN = 0.04;
 
 export const CAMERA = {
   fov: 50,
-  /** Offset from the dino anchor. Angled so the run reads left-to-right with depth. */
+  /** Menu still uses the angled side view. Play uses the chase rig. */
   play: { x: -7.0, y: 5.7, z: 11.4, lookX: 4.4, lookY: 1.15, lookZ: -0.7 },
   menu: { x: -6.4, y: 4.3, z: 9.8, lookX: 0.6, lookY: 1.3, lookZ: 0 },
+  /** Behind the dino, along the heading he is actually running. */
+  chase: { back: 8.2, height: 3.35, lookAhead: 8.4, lookHeight: 1.15, side: 2.6 },
   /** How quickly the follow yaw settles behind a new cardinal heading. */
   follow: 18,
   /** Drag orbit. Offsets ease back 1.5s after the heading changes and the pointer is idle. */

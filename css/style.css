@@ -620,7 +620,41 @@ h1, h2, p, ul { margin: 0; }
   gap: 14px;
   font-size: 11px;
   text-shadow: var(--glow);
+  justify-content: flex-end;
 }
+
+#vitals {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: min(132px, 34vw);
+  margin-left: auto;
+  pointer-events: none;
+}
+
+.meter {
+  height: 7px;
+  border: 1px solid #fff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+  background: rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: #fff;
+  box-shadow: 0 0 8px #bff;
+  transform-origin: left center;
+}
+
+#meter-stamina i { background: #e7fbff; }
+#meter-health.low i { background: #ff6d7a; box-shadow: 0 0 8px #ff6d7a; }
+#meter-stamina.full { box-shadow: 0 0 8px #fff, 0 0 14px #7ef6ff; }
+
+body.handheld #vitals { width: min(118px, 42vw); }
 
 .big {
   font-size: clamp(18px, 4vw, 26px);

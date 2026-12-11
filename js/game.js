@@ -2,17 +2,21 @@ import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { CAMERA, LEVEL_NAMES, PHYSICS, PROPS } from "./config.js?v=0e0cf5c";
-import { createAudio } from "./audio.js?v=0e0cf5c";
-import { createBuild } from "./build.js?v=0e0cf5c";
-import { createDino } from "./dino.js?v=0e0cf5c";
-import { createRunner } from "./runner.js?v=0e0cf5c";
-import { cactusHitReport } from "./props.js?v=0e0cf5c";
-import { modelStatus } from "./assets.js?v=0e0cf5c";
-import { loadHi, loadIntro, saveHi, saveIntro } from "./storage.js?v=0e0cf5c";
-import { createCutscene } from "./cutscene/stage.js?v=0e0cf5c";
-import { MAT } from "./voxels.js?v=0e0cf5c";
-import { createWorld } from "./world.js?v=0e0cf5c";
+import { createRunMusic, RUN_PATTERN } from "./audio/music.js?v=39e4784";
+import { CAMERA, HEALTH, LEVEL_NAMES, PHYSICS, PROPS, STAMINA } from "./config.js?v=39e4784";
+import { createAudio } from "./audio.js?v=39e4784";
+import { forward } from "./heading.js?v=39e4784";
+import { createBuild } from "./build.js?v=39e4784";
+import { createDino } from "./dino.js?v=39e4784";
+import { createRunner } from "./runner.js?v=39e4784";
+import { cactusHitReport } from "./props.js?v=39e4784";
+import { modelStatus } from "./assets.js?v=39e4784";
+import { loadHi, loadIntro, saveHi, saveIntro } from "./storage.js?v=39e4784";
+import { createCutscene } from "./cutscene/stage.js?v=39e4784";
+import { MAT } from "./voxels.js?v=39e4784";
+import { createTrailLog } from "./trail.js?v=39e4784";
+import { createTrailView } from "./trailView.js?v=39e4784";
+import { createWorld } from "./world.js?v=39e4784";
 
 function angDiff(a, b) {
   let d = (b - a) % (Math.PI * 2);
@@ -80,6 +84,15 @@ export function createGame(canvas, hooks) {
   MAT.eye.toneMapped = false;
 
   const audio = createAudio();
+  const music = createRunMusic(RUN_PATTERN, {
+    context: () => audio.context(),
+    isMuted: () => audio.muted,
+    isUnlocked: () => audio.unlocked,
+  });
+  const trail = createTrailLog();
+  const trailView = createTrailView();
+  scene.add(trailView.mesh);
+  let hiddenTab = false;
   let tutorialOn = false;
   let introBusy = false;
   const cutscene = createCutscene({
@@ -278,6 +291,7 @@ export function createGame(canvas, hooks) {
     build.setActive(false);
     const startX = fromMenu ? anchor.x : 0;
     runner.resetEndless(startX, fromMenu);
+    trail.clear();
     anchor.x = startX;
     anchor.y = 0;
     anchor.z = 0;
@@ -351,6 +365,8 @@ export function createGame(canvas, hooks) {
     keys.add(event.code);
     const jump = event.code === "Space" || event.code === "ArrowUp" || event.code === "KeyW";
     if (jump && mode === "menu") {
+      const c = audio.unlock();
+      if (c) music.arm(c);
       startEndless(true);
       return;
     }
@@ -545,25 +561,24 @@ export function createGame(canvas, hooks) {
 
   function frameCamera(dt) {
     updateOrbit(dt);
-    if (mode !== "build") followYaw = dampAngle(followYaw, anchor.yaw, CAMERA.follow, dt);
+    const chasing = mode === "play" || mode === "pause" || mode === "over";
+    if (chasing) followYaw = runner.state.yaw;
+    else if (mode !== "build") followYaw = dampAngle(followYaw, anchor.yaw, CAMERA.follow, dt);
     const yaw = followYaw + orbit.yaw;
-    const [chestX, chestZ] = rotYaw(mode === "build" ? 0 : 1.55, 0, yaw);
     if (mode === "build") {
       const wish = build.cameraWish();
       desiredPos.copy(wish.pos);
       desiredLook.copy(wish.look);
-    } else {
-      const rig = mode === "menu" ? CAMERA.menu : CAMERA.play;
-      const baseX = anchor.x + chestX;
-      const baseZ = anchor.z + chestZ;
-      const [px, pz] = rotYaw(rig.x, rig.z, yaw);
-      const [lx, lz] = rotYaw(rig.lookX, rig.lookZ, yaw);
-      let camX = baseX + px;
-      let camY = anchor.y + rig.y;
-      let camZ = baseZ + pz;
-      const lookX = baseX + lx;
-      const lookY = anchor.y + rig.lookY;
-      const lookZ = baseZ + lz;
+    } else if (chasing) {
+      const fx = Math.cos(yaw);
+      const fz = Math.sin(yaw);
+      const rig = CAMERA.chase;
+      let camX = anchor.x - fx * rig.back + fz * rig.side;
+      let camY = anchor.y + rig.height;
+      let camZ = anchor.z - fz * rig.back - fx * rig.side;
+      const lookX = anchor.x + fx * rig.lookAhead;
+      const lookY = anchor.y + rig.lookHeight;
+      const lookZ = anchor.z + fz * rig.lookAhead;
       if (orbit.pitch !== 0) {
         const pitched = pitchCamera(camX, camY, camZ, lookX, lookY, lookZ, orbit.pitch);
         camX = pitched[0];
@@ -572,10 +587,19 @@ export function createGame(canvas, hooks) {
       }
       desiredPos.set(camX, camY, camZ);
       desiredLook.set(lookX, lookY, lookZ);
+    } else {
+      const [chestX, chestZ] = rotYaw(1.55, 0, yaw);
+      const rig = CAMERA.menu;
+      const baseX = anchor.x + chestX;
+      const baseZ = anchor.z + chestZ;
+      const [px, pz] = rotYaw(rig.x, rig.z, yaw);
+      const [lx, lz] = rotYaw(rig.lookX, rig.lookZ, yaw);
+      desiredPos.set(baseX + px, anchor.y + rig.y, baseZ + pz);
+      desiredLook.set(baseX + lx, anchor.y + rig.lookY, baseZ + lz);
     }
     const k = mode === "build"
       ? Math.min(1, (1 - Math.pow(0.0008, dt)) * 1.4)
-      : 1 - Math.exp((mode === "play" ? -18 : -12) * dt);
+      : chasing ? 1 : 1 - Math.exp(-12 * dt);
     camera.position.lerp(desiredPos, k);
     look.lerp(desiredLook, k);
     if (shake > 0) {
@@ -639,6 +663,17 @@ export function createGame(canvas, hooks) {
         distance: runner.state.distance,
         showThreat: true,
       }, dt);
+      if (anchor.alive) {
+        const [fx, fz] = forward(runner.state.facing);
+        const hot = input.boosting() || runner.state.power > 0;
+        trail.sample(anchor.x - fx * 0.85, anchor.y + 0.62, anchor.z - fz * 0.85, hot);
+      }
+      trail.fade(dt);
+      hooks.onVitals?.({
+        health: runner.state.health / HEALTH.max,
+        stamina: runner.state.stamina / STAMINA.max,
+        power: runner.state.power > 0,
+      });
     } else if (mode === "pause" || mode === "over") {
       anchor.speed = 0;
       world.update({
@@ -663,6 +698,10 @@ export function createGame(canvas, hooks) {
 
     if (turnPulse > 0) turnPulse = Math.max(0, turnPulse - dt);
     audio.setThreat(mode === "play" || mode === "pause");
+    music.setBoost(mode === "play" && (input.boosting() || runner.state.power > 0));
+    music.setPlaying(mode === "play" && !hiddenTab);
+    music.update();
+    trailView.sync(trail.points);
 
     if (tutorialOn && mode === "play") {
       cutscene.updateTutorial(dt, {
@@ -680,6 +719,10 @@ export function createGame(canvas, hooks) {
     else renderer.render(scene, camera);
     requestAnimationFrame(tick);
   }
+
+  document.addEventListener("visibilitychange", () => {
+    hiddenTab = document.hidden;
+  });
 
   resize();
   window.addEventListener("resize", resize);
@@ -712,6 +755,18 @@ export function createGame(canvas, hooks) {
       orbitIdle: orbit.idle,
       dragging: orbit.dragging,
       speed: anchor.speed,
+      vx: s.vx,
+      vz: s.vz,
+      meshYaw: dino.group.rotation.y,
+      flip: s.flip,
+      health: s.health,
+      stamina: s.stamina,
+      power: s.power,
+      doubleUsed: s.doubleUsed,
+      invuln: s.invuln,
+      music: music.audible(),
+      audioState: audio.state(),
+      trail: trail.points.map((p) => [p.x, p.z]),
       score: s.score,
       alive: s.alive && mode !== "over",
       onGround: anchor.onGround,
@@ -737,6 +792,8 @@ export function createGame(canvas, hooks) {
     clearObstacles() { runner.clear(); },
     spawn(id, ahead, lateral) { runner.spawnRelative(id, ahead, lateral ?? 0); },
     lockSpeed(v) { runner.lockSpeed(v); },
+    setHealth(v) { runner.setHealth(v); },
+    setStamina(v) { runner.setStamina(v); },
     lockHeading(on) { runner.lockHeading(on); },
     setSpawning(on) { runner.setSpawning(on); },
     setJump(down) {
@@ -832,7 +889,8 @@ export function createGame(canvas, hooks) {
       return muted;
     },
     unlockAudio() {
-      audio.unlock();
+      const c = audio.unlock();
+      if (c) music.arm(c);
     },
     get hi() {
       return hi;

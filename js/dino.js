@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { DINO_DEPTH, PIXEL } from "./config.js?v=0e0cf5c";
-import { DINO_FRAMES } from "./sprites.js?v=0e0cf5c";
-import { MAT, buildParts, cellsFromFrame } from "./voxels.js?v=0e0cf5c";
+import { DINO_DEPTH, PIXEL } from "./config.js?v=39e4784";
+import { DINO_FRAMES } from "./sprites.js?v=39e4784";
+import { MAT, buildParts, cellsFromFrame } from "./voxels.js?v=39e4784";
 
 const FRAME_NAMES = ["idle", "jump", "runA", "runB", "duckA", "duckB", "crash"];
 
@@ -32,7 +32,23 @@ export function createDino() {
   body.position.set(-pivotX, -pivotY, 0);
   eyes.position.set(-pivotX, -pivotY, 0);
   neck.add(body, eyes);
-  group.add(neck);
+  const spin = new THREE.Group();
+  spin.name = "flip";
+  const glow = new THREE.Mesh(
+    new THREE.SphereGeometry(1.15, 10, 8),
+    new THREE.MeshBasicMaterial({
+      color: 0xd8fbff,
+      transparent: true,
+      opacity: 0.22,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
+  glow.position.set(1.55, 1.15, 0);
+  glow.visible = false;
+  glow.raycast = () => {};
+  spin.add(neck, glow);
+  group.add(spin);
 
   let current = "runA";
 
@@ -58,10 +74,25 @@ export function createDino() {
     neck.rotation.y = pose.shiver || 0;
   }
 
+  function setFlip(amount) {
+    spin.rotation.z = -(amount || 0) * Math.PI * 2;
+  }
+
+  function setBlink(on) {
+    group.visible = !on;
+  }
+
+  function setGlow(on) {
+    glow.visible = !!on;
+  }
+
   return {
     group,
     setFrame,
     express,
+    setFlip,
+    setBlink,
+    setGlow,
     get frame() {
       return current;
     },

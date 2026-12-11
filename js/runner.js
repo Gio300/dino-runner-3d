@@ -6,9 +6,11 @@ import {
   PTERO_ALTITUDE,
   TRACK_LENGTH,
   TURN,
-} from "./config.js?v=0e0cf5c";
-import { dinoObb } from "./dino.js?v=0e0cf5c";
-import { makeProp, tickProp } from "./props.js?v=0e0cf5c";
+} from "./config.js?v=39e4784";
+import { dinoObb } from "./dino.js?v=39e4784";
+import { facingFromLogical, forward, logicalYaw, meshYawFromLogical, wrapFacing } from "./heading.js?v=39e4784";
+import { makeProp, tickProp } from "./props.js?v=39e4784";
+import { airJump, freshVitals, groundedJump, takeHit, tickVitals } from "./vitals.js?v=39e4784";
 
 function overlapY(a, b) {
   return a.minY < b.maxY && a.maxY > b.minY;
@@ -111,18 +113,6 @@ function entryObbs(entry) {
   });
 }
 
-const CARDINAL = [
-  [1, 0],
-  [0, 1],
-  [-1, 0],
-  [0, -1],
-];
-
-function facingFromYaw(yaw) {
-  const n = Math.round(yaw / (Math.PI / 2));
-  return ((n % 4) + 4) % 4;
-}
-
 function smoothstep(u) {
   const x = Math.min(1, Math.max(0, u));
   return x * x * (3 - 2 * x);
@@ -153,6 +143,9 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
     turnDur: TURN.dur,
     turnPending: 0,
     steerHeld: 0,
+    vx: 0,
+    vz: 0,
+    ...freshVitals(),
     speed: PHYSICS.baseSpeed,
     distance: 0,
     score: 0,
@@ -201,13 +194,13 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
   }
 
   function basis(facing = state.facing) {
-    const [fx, fz] = CARDINAL[((facing % 4) + 4) % 4];
+    const [fx, fz] = forward(facing);
     return { fx, fz, lx: -fz, lz: fx };
   }
 
   function snapFacing(yaw) {
-    state.facing = facingFromYaw(yaw);
-    state.heading = state.facing * (Math.PI / 2);
+    state.facing = facingFromLogical(yaw);
+    state.heading = logicalYaw(state.facing);
     state.yaw = state.heading;
     state.turnFrom = state.heading;
     state.turnTo = state.heading;
@@ -219,9 +212,9 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
   function beginTurn(dir) {
     const d = dir > 0 ? 1 : -1;
     state.turnFrom = state.yaw;
-    state.facing = (state.facing + d + 4) % 4;
+    state.facing = wrapFacing(state.facing + d);
     state.turnTo = state.turnFrom + d * (Math.PI / 2);
-    state.heading = state.facing * (Math.PI / 2);
+    state.heading = logicalYaw(state.facing);
     state.turnAge = 0;
     state.turnDur = TURN.dur;
     state.turnPending = 0;
@@ -348,6 +341,9 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
     state.speedLock = null;
     state.headingLock = false;
     state.spawning = true;
+    state.vx = 0;
+    state.vz = 0;
+    resetVitals();
   }
 
   function resetEndless(startX = 0, blend = false) {
@@ -405,18 +401,38 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
     return step ? "runB" : "runA";
   }
 
+  function resetVitals() {
+    const next = freshVitals();
+    for (const key of Object.keys(next)) state[key] = next[key];
+  }
+
   function die() {
     if (!state.alive) return;
     state.alive = false;
     state.vy = 0;
+    state.vx = 0;
+    state.vz = 0;
     dino.setFrame("crash");
+    dino.setFlip(0);
+    dino.setBlink(false);
     audio.die();
     onDie(state.score);
   }
 
+  function hurt() {
+    const result = takeHit(state);
+    if (result === "immune") return;
+    if (result === "dead") die();
+    else if (audio.hurt) audio.hurt();
+  }
+
   function placeDino() {
     dino.group.position.set(state.x, state.y, state.z);
-    dino.group.rotation.y = state.yaw;
+    dino.group.rotation.y = meshYawFromLogical(state.yaw);
+    const blinking = state.alive && state.invuln > 0 && Math.floor(state.invuln * 14) % 2 === 0;
+    dino.setBlink(blinking);
+    dino.setFlip(state.flip > 0 && state.flip < 1 ? state.flip : 0);
+    dino.setGlow(state.power > 0);
   }
 
   function update(dt) {
@@ -478,7 +494,7 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
     }
 
     let touchingRamp = false;
-    const sample = () => dinoObb(dino, state.x, state.y, state.z, state.yaw);
+    const sample = () => dinoObb(dino, state.x, state.y, state.z, state.heading);
 
     for (const e of state.entries) {
       if (e.kind !== "platform" && e.kind !== "ramp") continue;
@@ -514,15 +530,27 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
     }
 
     const held = input.jumpHeld();
-    if (state.buffer > 0 && (state.onGround || state.coyote > 0)) {
-      state.vy = PHYSICS.jumpV;
-      state.y += 0.01;
-      state.onGround = false;
-      state.coyote = 0;
-      state.buffer = 0;
-      state.hopCut = false;
-      state.armedRamp = false;
-      audio.jump();
+    const grounded = state.onGround || state.coyote > 0;
+    if (state.buffer > 0 && grounded) {
+      const vy = groundedJump(state);
+      if (vy != null) {
+        state.vy = vy;
+        state.y += 0.01;
+        state.onGround = false;
+        state.coyote = 0;
+        state.buffer = 0;
+        state.hopCut = false;
+        state.armedRamp = false;
+        audio.jump();
+      }
+    } else if (state.buffer > 0 && !state.onGround && state.coyote <= 0) {
+      const vy = airJump(state);
+      if (vy != null) {
+        state.vy = Math.max(state.vy, 0) * 0.35 + vy;
+        state.buffer = 0;
+        state.hopCut = true;
+        audio.jump();
+      }
     } else if (!held && state.vy > 0 && !state.hopCut) {
       state.vy *= PHYSICS.shortHop;
       state.hopCut = true;
@@ -531,9 +559,13 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
     if (state.onGround) state.coyote = PHYSICS.coyote;
     else state.coyote -= dt;
 
-    const [fx, fz] = CARDINAL[state.facing];
-    state.x += fx * state.speed * dt;
-    state.z += fz * state.speed * dt;
+    tickVitals(state, dt, state.onGround);
+
+    const [fx, fz] = forward(state.facing);
+    state.vx = fx * state.speed;
+    state.vz = fz * state.speed;
+    state.x += state.vx * dt;
+    state.z += state.vz * dt;
     state.distance += state.speed * dt;
     const score = Math.floor(state.distance * PHYSICS.scoreRate);
     if (score !== state.score) {
@@ -555,7 +587,7 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
       if (dx * dx + dz * dz > 144) continue;
       for (const hit of entryObbs(e)) {
         if (obbHit(box, hit)) {
-          die();
+          hurt();
           break;
         }
       }
@@ -602,6 +634,12 @@ export function createRunner({ scene, dino, input, audio, onDie, onScore }) {
     },
     lockSpeed(v) {
       state.speedLock = v;
+    },
+    setStamina(v) {
+      state.stamina = v;
+    },
+    setHealth(v) {
+      state.health = v;
     },
     lockHeading(on) {
       state.headingLock = !!on;
