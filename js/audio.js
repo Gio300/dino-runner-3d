@@ -1,4 +1,4 @@
-import { loadMute, saveMute } from "./storage.js?v=0e0cf5c";
+import { loadMute, saveMute } from "./storage.js?v=39e4784";
 
 /** Tiny synthesized blips. No audio files, so the site stays static. */
 export function createAudio() {
@@ -36,7 +36,17 @@ export function createAudio() {
   return {
     unlock() {
       unlocked = true;
-      context();
+      const c = context();
+      return c;
+    },
+    context() {
+      return unlocked ? context() : null;
+    },
+    get unlocked() {
+      return unlocked;
+    },
+    state() {
+      return ctx ? ctx.state : "closed";
     },
     /** Quiet drone while the distant asteroid hangs in the sky. */
     setThreat(on) {
@@ -67,6 +77,10 @@ export function createAudio() {
       }
       const target = on && !muted ? 0.028 : 0.0001;
       rumble.gain.setTargetAtTime(target, c.currentTime, 0.45);
+    },
+    hurt() {
+      tone(160, 0.07, "square", 0.04);
+      tone(90, 0.1, "sawtooth", 0.03);
     },
     jump() {
       tone(280, 0.07, "square", 0.045);

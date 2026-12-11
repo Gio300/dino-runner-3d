@@ -1,6 +1,6 @@
-import { PROPS } from "./config.js?v=0e0cf5c";
-import { createGame } from "./game.js?v=0e0cf5c";
-import { loadDisplay, loadIntro, saveDisplay, saveIntro } from "./storage.js?v=0e0cf5c";
+import { PROPS } from "./config.js?v=39e4784";
+import { createGame } from "./game.js?v=39e4784";
+import { loadDisplay, loadIntro, saveDisplay, saveIntro } from "./storage.js?v=39e4784";
 
 const $ = (id) => document.getElementById(id);
 
@@ -121,6 +121,16 @@ try {
     onPrompt(text) {
       $("tutorial-prompt").textContent = text || "";
       show($("tutorial-prompt"), !!text && document.body.dataset.mode === "play");
+    },
+    onVitals(v) {
+      const health = $("meter-health");
+      const stamina = $("meter-stamina");
+      if (!health || !stamina) return;
+      health.firstElementChild.style.transform = `scaleX(${Math.max(0, Math.min(1, v.health))})`;
+      stamina.firstElementChild.style.transform = `scaleX(${Math.max(0, Math.min(1, v.stamina))})`;
+      health.classList.toggle("low", v.health <= 0.34);
+      stamina.classList.toggle("full", v.stamina >= 0.98);
+      stage.classList.toggle("power", !!v.power);
     },
   });
 

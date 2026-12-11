@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" data-build="0e0cf5c">
+<html lang="en" data-build="39e4784">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#d7dbe1" />
   <meta name="description" content="Dino Runner 3D — a neon, world-building spin-off of the Chrome dinosaur game." />
   <title>Dino Runner 3D</title>
-  <link rel="icon" href="favicon.svg?v=0e0cf5c" type="image/svg+xml" />
+  <link rel="icon" href="favicon.svg?v=39e4784" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=0e0cf5c" />
+  <link rel="stylesheet" href="css/style.css?v=39e4784" />
   <script type="importmap">
   {
     "imports": {
@@ -60,6 +60,10 @@
 
             <div id="hud" class="hidden">
               <p class="scores"><span>HI <span id="hi">00000</span></span><span id="score">00000</span></p>
+              <div id="vitals">
+                <div class="meter" id="meter-health"><i></i></div>
+                <div class="meter" id="meter-stamina"><i></i></div>
+              </div>
             </div>
 
             <section id="menu" class="panel">
@@ -80,7 +84,8 @@
               <ul>
                 <li><b>TURN</b> A, D, Left, Right, a sideways swipe, or the D-pad. Each press is a 90 degree turn</li>
                 <li><b>CAMERA</b> drag the screen to look around</li>
-                <li><b>JUMP</b> Space, W, Up, or the big button</li>
+                <li><b>JUMP</b> Space, W, Up, or the big button. Jump again in the air to flip</li>
+                <li><b>HEALTH</b> a hit costs one bar. Four hits ends the run</li>
                 <li><b>DUCK / SLIDE</b> S, Down, or hold DUCK</li>
                 <li><b>RUN / BOOST</b> hold Shift or RUN</li>
                 <li>D-pad up jumps, down ducks, left and right turn</li>
@@ -203,6 +208,6 @@
   </section>
 
   <p id="boot">LOADING</p>
-  <script type="module" src="js/main.js?v=0e0cf5c"></script>
+  <script type="module" src="js/main.js?v=39e4784"></script>
 </body>
 </html>
