@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
-import { BUILD } from "./version.js?v=39e4784";
+import { BUILD } from "./version.js?v=4995211";
 
 /** Relative to the page so the site still works under /dino-runner-3d/. */
 function asset(path) {
