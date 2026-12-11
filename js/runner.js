@@ -6,11 +6,11 @@ import {
   PTERO_ALTITUDE,
   TRACK_LENGTH,
   TURN,
-} from "./config.js?v=39e4784";
-import { dinoObb } from "./dino.js?v=39e4784";
-import { facingFromLogical, forward, logicalYaw, meshYawFromLogical, wrapFacing } from "./heading.js?v=39e4784";
-import { makeProp, tickProp } from "./props.js?v=39e4784";
-import { airJump, freshVitals, groundedJump, takeHit, tickVitals } from "./vitals.js?v=39e4784";
+} from "./config.js?v=4995211";
+import { dinoObb } from "./dino.js?v=4995211";
+import { facingFromLogical, forward, logicalYaw, meshYawFromLogical, wrapFacing } from "./heading.js?v=4995211";
+import { makeProp, tickProp } from "./props.js?v=4995211";
+import { airJump, freshVitals, groundedJump, takeHit, tickVitals } from "./vitals.js?v=4995211";
 
 function overlapY(a, b) {
   return a.minY < b.maxY && a.maxY > b.minY;

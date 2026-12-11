@@ -1,4 +1,4 @@
-import { FLIP, HEALTH, PHYSICS, STAMINA } from "./config.js?v=39e4784";
+import { FLIP, HEALTH, PHYSICS, STAMINA } from "./config.js?v=4995211";
 
 /** Health, jump stamina, and the one air flip. No rendering. */
 export function freshVitals() {

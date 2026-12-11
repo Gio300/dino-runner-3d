@@ -4,8 +4,23 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# The id is the current commit. Run this as the last step before committing a release.
-V="$(git rev-parse --short HEAD)"
+# Prefer the commit you are on. If that id is already in version.json, add a
+# UTC timestamp so a release never reuses the cache key phones already have.
+HEAD_ID="$(git rev-parse --short HEAD)"
+CURRENT="$(node -e "
+const fs = require('fs');
+try { process.stdout.write(String(JSON.parse(fs.readFileSync('version.json','utf8')).v || '')); }
+catch (e) { process.stdout.write(''); }
+")"
+if [ -n "$CURRENT" ] && [ "$CURRENT" = "$HEAD_ID" ]; then
+  V="${HEAD_ID}-$(date -u +%Y%m%d%H%M%S)"
+else
+  V="$HEAD_ID"
+fi
+if [ -n "$CURRENT" ] && [ "$CURRENT" = "$V" ]; then
+  echo "bump-version: refused to reuse ${V}" >&2
+  exit 1
+fi
 export BUILD_ID="$V"
 node --input-type=commonjs <<'JS'
 const fs = require("fs");
