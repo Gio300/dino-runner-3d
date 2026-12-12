@@ -6,6 +6,8 @@ local Players = game:GetService("Players")
 local StarterPlayer = game:GetService("StarterPlayer")
 local Workspace = game:GetService("Workspace")
 
+local CharacterRig = require(script.Parent:WaitForChild("CharacterRig"))
+
 local PlaceSetup = {}
 
 local function wipeDefaultInstances()
@@ -68,23 +70,34 @@ local function applyLighting()
 	grade.TintColor = Color3.new(0.9, 0.95, 1)
 end
 
-local function stripCharacter(player: Player)
+local function ownCharacter(player: Player)
 	player.CharacterAdded:Connect(function(character)
-		character:Destroy()
+		local root = character:WaitForChild("HumanoidRootPart")
+		task.defer(function()
+			if root.Parent then
+				pcall(function()
+					root:SetNetworkOwner(player)
+				end)
+			end
+		end)
 	end)
-	if player.Character then
-		player.Character:Destroy()
-	end
 end
 
 function PlaceSetup.start()
-	StarterPlayer.CharacterAutoLoads = false
+	-- The dino is the player character. Scriptable movement is already set on
+	-- StarterPlayer so ControlModule does not fight Humanoid:Move.
+	Players.RespawnTime = 1e6
+	CharacterRig.install()
+	StarterPlayer.CharacterAutoLoads = true
 	wipeDefaultInstances()
 	applyLighting()
 	for _, player in Players:GetPlayers() do
-		stripCharacter(player)
+		ownCharacter(player)
+		player:LoadCharacter()
 	end
-	Players.PlayerAdded:Connect(stripCharacter)
+	Players.PlayerAdded:Connect(function(player)
+		ownCharacter(player)
+	end)
 end
 
 return PlaceSetup

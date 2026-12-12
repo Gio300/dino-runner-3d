@@ -1,7 +1,6 @@
 -- Client driver. Owns the simulator and pushes its snapshot to the renderer and the bus.
 -- Input, the console, audio, and saving talk through Bus so they can be replaced.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
@@ -12,6 +11,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Sim = require(Shared:WaitForChild("Sim"))
 
 local RenderAdapter = require(script.Parent:WaitForChild("RenderAdapter"))
+local Rider = require(script.Parent:WaitForChild("Rider"))
 local InputAdapter = require(script.Parent:WaitForChild("InputAdapter"))
 local AudioAdapter = require(script.Parent:WaitForChild("AudioAdapter"))
 local SettingsAdapter = require(script.Parent:WaitForChild("SettingsAdapter"))
@@ -28,6 +28,7 @@ end
 
 local sim = Sim.new(Config)
 local render = RenderAdapter.mount(Config)
+local rider = Rider.mount(sim, Config)
 local audio = AudioAdapter.mount(Bus)
 local settings = SettingsAdapter.mount(Bus)
 InputAdapter.bind(Bus)
@@ -74,32 +75,8 @@ local function hideCore()
 	end
 end
 
-local function disableDefaultControls()
-	local player = Players.LocalPlayer
-	local scripts = player:FindFirstChild("PlayerScripts")
-	if not scripts then
-		return
-	end
-	local moduleScript = scripts:FindFirstChild("PlayerModule")
-	if not moduleScript then
-		return
-	end
-	local ok, playerModule = pcall(require, moduleScript)
-	if ok and type(playerModule.GetControls) == "function" then
-		local controlsOk, controls = pcall(function()
-			return playerModule:GetControls()
-		end)
-		if controlsOk and controls then
-			pcall(function()
-				controls:Disable()
-			end)
-		end
-	end
-end
-
 task.spawn(function()
 	hideCore()
-	disableDefaultControls()
 	local profile = settings:load()
 	if profile then
 		if type(profile.highScore) == "number" then
@@ -114,6 +91,9 @@ RunService:BindToRenderStep("DinoRunner", Enum.RenderPriority.Camera.Value + 1, 
 	if Bus.consumeJump() then
 		if Bus.paused then
 			Bus.paused = false
+		elseif sim.phase == "dead" and sim.deadTime >= sim.config.restartDelay then
+			sim:jump()
+			rider:respawn()
 		else
 			sim:jump()
 		end
@@ -130,7 +110,7 @@ RunService:BindToRenderStep("DinoRunner", Enum.RenderPriority.Camera.Value + 1, 
 	if turn ~= 0 then
 		sim:queueTurn(turn)
 	end
-	local snap = sim:step(dt)
+	local snap = rider:update(dt)
 	render:draw(snap, Bus.view)
 	Bus.presented:fire(snap)
 end)
