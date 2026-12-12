@@ -4,7 +4,7 @@ A 3D Roblox take on the current web build (cache id `4995211`). It is not an ava
 
 ## Play it
 
-**Fastest:** open `DinoRunner3D.rbxlx` in Roblox Studio. The edit viewport already shows the black start track, the gray voxel T-rex, and the asteroid in the sky. Press **Play** (F5) to run.
+**Fastest:** open `DinoRunner3D.rbxlx` in Roblox Studio. The edit viewport already shows the black start track, the gray voxel T-rex, and the asteroid in the sky. Press **Play** (F5). The player spawns as that T-rex on the track. StarterPlayer movement is `Scriptable` on purpose: the run drives `Humanoid:Move` itself. Jump once to start.
 
 You should see a gray voxel T-rex inside a handheld console frame, on a black track, with a title card. Press **Space** or the blue **JUMP** button (no keyboard required). The run starts. **A / Left** or a left swipe turns 90° left. **D / Right** turns right. **Down** or **DUCK** slides. **Shift** or **BOOST** speeds up. A full jump bar hops higher. Jump again in the air to flip. Four cactus hits end the run. **JUMP** on the game-over card restarts.
 

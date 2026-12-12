@@ -146,6 +146,43 @@ function Sim:queueTurn(dir: number)
 	self._turnQueue = if dir > 0 then 1 else -1
 end
 
+function Sim:pushNative(dt: number, sample)
+	self.nativeAction = nil
+	self._nativeDelta = 0
+	if sample and self.phase == "running" then
+		local dx = sample.x - self.x
+		local dz = sample.z - self.z
+		self._nativeDelta = math.sqrt(dx * dx + dz * dz)
+	end
+	if sample then
+		self.x = sample.x
+		self.y = sample.y
+		self.z = sample.z
+		self.grounded = sample.grounded
+		self._nativeSpeed = sample.speed
+	end
+	self._native = true
+	local snap = self:step(dt)
+	self._native = false
+	return snap
+end
+
+function Sim:fallOff()
+	if self.phase ~= "running" then
+		return
+	end
+	self.health = 0
+	self:_die()
+end
+
+function Sim:notifyHit()
+	self:_hurt()
+	if self.cue == "hurt" then
+		self.cued:fire("hurt")
+		self.cue = nil
+	end
+end
+
 function Sim:jump()
 	if self.paused then
 		return
@@ -426,6 +463,107 @@ function Sim:_snapshot(speed: number)
 	}
 end
 
+function Sim:_stepNative(dt: number, web, speed: number)
+	if self.jumpBuffer > 0 then
+		self.jumpBuffer -= dt
+	else
+		self.jumpBuffer = 0
+	end
+	local wantJump = self.jumpBuffer > 0
+	local grounded = self.grounded
+	if wantJump and grounded and self.stamina >= web.stamina.min then
+		local power = self.stamina >= web.stamina.max - 0.001
+		self.stamina = math.max(0, self.stamina - web.stamina.jumpCost)
+		self.doubleUsed = false
+		self.power = if power then 0.42 else 0
+		self.jumpBuffer = 0
+		self.nativeAction = if power then "power" else "jump"
+		self.cue = "jump"
+		self.cued:fire("jump")
+	elseif wantJump and not grounded and not self.doubleUsed and self.stamina >= web.stamina.min then
+		self.stamina = math.max(0, self.stamina - web.stamina.doubleCost)
+		self.doubleUsed = true
+		self.flip = 0.0001
+		self.jumpBuffer = 0
+		self.nativeAction = "double"
+		self.cue = "jump"
+		self.cued:fire("jump")
+	end
+
+	if grounded then
+		self.coyote = web.physics.coyote
+		self.doubleUsed = false
+		self.stamina = math.min(web.stamina.max, self.stamina + web.stamina.regen * dt)
+		self.regenWait += dt
+		if self.health < web.health.max and self.regenWait >= web.health.regenDelay then
+			self.regenAcc += dt
+			if self.regenAcc >= web.health.regenEvery then
+				self.health += 1
+				self.regenAcc = 0
+			end
+		end
+	end
+	self.wasGrounded = grounded
+
+	if self.invuln > 0 then
+		self.invuln = math.max(0, self.invuln - dt)
+	end
+	if self.power > 0 then
+		self.power = math.max(0, self.power - dt)
+	end
+	if self.flip > 0 then
+		self.flip += dt / web.flip.dur
+		if self.flip >= 1 then
+			self.flip = 0
+		end
+	end
+
+	local delta = self._nativeDelta or 0
+	if delta > 80 then
+		delta = 0
+	end
+	self.distance += delta
+	self.runTime += dt
+	self.legClock += dt * (8 + speed / self.scale * 0.35)
+	local fx, fz = Heading.forward(self.facing)
+	self.vx = fx * speed
+	self.vz = fz * speed
+
+	local score = math.floor(self.distance * web.physics.scoreRate / self.scale)
+	if score ~= self.score then
+		if math.floor(score / 100) > self._milestone then
+			self._milestone = math.floor(score / 100)
+			if self._milestone > 0 then
+				self.cue = "score"
+				self.cued:fire("score")
+				self.flash = 1
+			end
+		end
+		self.score = score
+		if score > self.highScore then
+			self.highScore = score
+		end
+	end
+
+	self:_fillSpawns(speed)
+	local keep = {}
+	for _, obstacle in self.obstacles do
+		local fwd = (obstacle.x - self.x) * fx + (obstacle.z - self.z) * fz
+		local dx = obstacle.x - self.x
+		local dz = obstacle.z - self.z
+		if fwd > self:_s(-30) and dx * dx + dz * dz < self:_s(120) * self:_s(120) then
+			table.insert(keep, obstacle)
+		end
+	end
+	self.obstacles = keep
+	self.flash = math.max(0, self.flash - dt * 2.4)
+	self.shake = math.max(0, self.shake - dt * 1.6)
+	if self.y < -30 then
+		self:_die()
+	end
+	return self:_snapshot(speed)
+end
+
 function Sim:step(dt: number)
 	self.cue = nil
 	dt = math.clamp(dt, 0, 0.05)
@@ -442,8 +580,11 @@ function Sim:step(dt: number)
 	if self.intro > 0 then
 		self.intro -= dt
 	end
-	local speed = self:_speed(web)
+	local speed = if self._native then (self._nativeSpeed or self:_speed(web)) else self:_speed(web)
 	self:_updateTurn(dt, web)
+	if self._native then
+		return self:_stepNative(dt, web, speed)
+	end
 
 	if self.jumpBuffer > 0 then
 		self.jumpBuffer -= dt

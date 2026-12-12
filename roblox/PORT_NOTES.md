@@ -46,6 +46,10 @@ Only after Play:
 
 No third-party runner or camera package was copied in. A drop-in open-source runner would have replaced the web game's own turn and stamina rules, so the place keeps that logic. Distances use `Config.scale`, `(22 * 0.46) / (47 * 0.07)`: the half-resolution voxel body over the web sprite height. Scaling by `0.46 / 0.07` made the hop float far above the cactus.
 
+## Native character
+
+Play spawns the player as the voxel T-rex (`StarterPlayer.StarterCharacter`). `Humanoid:Move` auto-runs, `Jump` / `JumpHeight` hops, and `HumanoidStateType` reports air and landing. The track beds and cacti are anchored `CanCollide` parts. Hits use `Touched` and `GetPartsInPart`. StarterPlayer movement stays `Scriptable` so the default thumbstick does not fight the auto-run. ContextActionService still maps jump, steer, duck and boost. Do not delete `Workspace.Assets`; Rojo is set to leave unknown Workspace children alone.
+
 ## Still needs work
 
 - Background music is a looped `Sound` named `RunMusic` with an empty `SoundId` and `Placeholder = true`. Pick a royalty-free chiptune in the Creator Store and paste the id. Nothing copyrighted was attached.

@@ -12,7 +12,6 @@ local Heading = require(Shared:WaitForChild("Heading"))
 local DINO_FRAMES = { "stand", "run1", "run2", "duck1", "duck2" }
 
 local SEG_LEN = 96
-local SEG_COUNT = 8
 local MAX_CORNERS = 6
 
 -- Matches the SkyAsteroid WorldPivot written by tools/build_models.py.
@@ -39,6 +38,37 @@ end
 local function place(list, pose: CFrame)
 	for _, item in list do
 		item.part.CFrame = pose * item.cf
+	end
+end
+
+local function solidifyBeds(root: Instance?)
+	if not root then
+		return
+	end
+	for _, descendant in root:GetDescendants() do
+		local floor = string.find(descendant.Name, "Bed", 1, true) ~= nil
+			or descendant.Name == "Incoming"
+			or descendant.Name == "Outgoing"
+		if descendant:IsA("BasePart") and floor then
+			descendant.CanCollide = true
+			descendant.CanTouch = true
+			descendant.CanQuery = true
+			descendant.Anchored = true
+		end
+	end
+end
+
+local function armHazard(model: Instance)
+	model:SetAttribute("Hazard", true)
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.Anchored = true
+			descendant.CanCollide = true
+			descendant.CanTouch = true
+			descendant.CanQuery = true
+			descendant.CollisionGroup = "Hazard"
+			descendant:SetAttribute("Hazard", true)
+		end
 	end
 end
 
@@ -81,11 +111,11 @@ function RenderAdapter.mount(config)
 	folder.Name = "DinoRunnerVisuals"
 	folder.Parent = Workspace
 
-	-- The gate stays. The static runway and the preview cacti would sit on top
-	-- of the scrolling lane and the spawned obstacles, so only those hide.
+	-- The authored runway stays and becomes the floor the Humanoid walks on.
+	-- Preview cacti are removed so the spawned physics cacti are the only ones.
 	local stage = Workspace:FindFirstChild("Stage")
 	if stage then
-		hideShowcase(stage:FindFirstChild("Runway"))
+		solidifyBeds(stage:FindFirstChild("Runway"))
 		hideShowcase(stage:FindFirstChild("Preview"))
 	end
 	hideShowcase(Workspace:FindFirstChild("Dino"))
@@ -118,17 +148,6 @@ function RenderAdapter.mount(config)
 	end
 
 	local segmentTemplate = trackFolder:WaitForChild("Segment")
-	local segments = {}
-	for index = 1, SEG_COUNT do
-		local model = segmentTemplate:Clone()
-		model.Name = "Segment"
-		model.Parent = folder
-		segments[index] = {
-			model = model,
-			offsets = capture(model),
-			at = math.huge,
-		}
-	end
 
 	local cornerTemplates = {
 		CornerLeft = trackFolder:WaitForChild("CornerLeft"),
@@ -202,7 +221,9 @@ function RenderAdapter.mount(config)
 		visuals = {},
 		active = nil :: Model?,
 		bulb = bulb,
-		segments = segments,
+		segmentTemplate = segmentTemplate,
+		groundSlots = {},
+		useCharacter = true,
 		cornerTemplates = cornerTemplates,
 		corners = {},
 		lastFacing = nil :: number?,
@@ -284,6 +305,7 @@ function RenderAdapter:_syncObstacles(snap)
 			local clone = template:Clone()
 			clone.Name = "Obstacle" .. tostring(obstacle.id)
 			clone.Parent = self.folder
+			armHazard(clone)
 			visual.model = clone
 			visual.offsets = capture(clone)
 			visual.sprite = obstacle.sprite
@@ -320,6 +342,7 @@ function RenderAdapter:_dropCorner(kind: string, snap, fromFacing: number)
 	local model = template:Clone()
 	model.Name = kind
 	model.Parent = self.folder
+	solidifyBeds(model)
 	local yaw = Heading.yaw(fromFacing)
 	place(capture(model), CFrame.new(snap.x, 0, snap.z or 0) * CFrame.Angles(0, -yaw, 0))
 	table.insert(self.corners, { model = model })
@@ -347,23 +370,51 @@ function RenderAdapter:_syncCorners(snap)
 	end
 end
 
+function RenderAdapter:_ensureGround(snap)
+	if not self.segmentTemplate then
+		return
+	end
+	local fx = snap.forwardX or 1
+	local fz = snap.forwardZ or 0
+	local facing = snap.facing or 0
+	local along = snap.x * fx + (snap.z or 0) * fz
+	local slot = math.floor(along / SEG_LEN)
+	local yaw = snap.heading or 0
+	for offset = -1, 4 do
+		local index = slot + offset
+		-- The authored runway already covers the opening straight.
+		if facing == 0 and index * SEG_LEN < 180 then
+			continue
+		end
+		local key = tostring(facing) .. ":" .. tostring(index)
+		if self.groundSlots[key] then
+			continue
+		end
+		local alongSlot = index * SEG_LEN
+		local x = snap.x + fx * (alongSlot - along)
+		local z = (snap.z or 0) + fz * (alongSlot - along)
+		local model = self.segmentTemplate:Clone()
+		model.Name = "Segment"
+		model.Parent = self.folder
+		solidifyBeds(model)
+		place(capture(model), CFrame.new(x, 0, z) * CFrame.Angles(0, -yaw, 0))
+		self.groundSlots[key] = { model = model, x = x, z = z }
+	end
+	for key, slot in self.groundSlots do
+		local dx = slot.x - snap.x
+		local dz = slot.z - snap.z
+		if dx * dx + dz * dz > 420 * 420 then
+			slot.model:Destroy()
+			self.groundSlots[key] = nil
+		end
+	end
+end
+
 function RenderAdapter:_syncWorld(snap)
 	local fx = snap.forwardX or 1
 	local fz = snap.forwardZ or 0
-	local alongPlayer = snap.x * fx + (snap.z or 0) * fz
-	local base = math.floor((alongPlayer - SEG_LEN * 2) / SEG_LEN) * SEG_LEN
-	local yaw = snap.visualYaw or 0
-	for index, segment in self.segments do
-		local along = base + (index - 1) * SEG_LEN
-		local x = snap.x + fx * (along - alongPlayer)
-		local z = (snap.z or 0) + fz * (along - alongPlayer)
-		local key = string.format("%d:%d:%.2f", math.floor(x), math.floor(z), yaw)
-		if segment.at ~= key then
-			place(segment.offsets, CFrame.new(x, 0, z) * CFrame.Angles(0, -yaw, 0))
-			segment.at = key
-		end
-	end
 	self:_syncCorners(snap)
+	self:_ensureGround(snap)
 	if self.worldOffsets then
 		local dress = CFrame.new(snap.x, 0, snap.z or 0) * CFrame.Angles(0, -(snap.visualYaw or 0), 0)
 		place(self.worldOffsets, dress)
@@ -431,13 +482,32 @@ function RenderAdapter:_burst(snap, kind: string)
 	self.emitter:Emit(if kind == "hurt" then 16 else 10)
 end
 
-function RenderAdapter:draw(snap, view)
-	local frameName = snap.frame or "stand"
-	if not self.frames[frameName] then
-		frameName = "stand"
+function RenderAdapter:_followRig(snap)
+	local yaw = snap.visualYaw or 0
+	local fx = math.cos(yaw)
+	local fz = math.sin(yaw)
+	local feet = Vector3.new(snap.x, snap.y + (snap.bob or 0), snap.z or 0)
+	local nose = Vector3.new(fx, 0, fz)
+	self.bulb.CFrame = CFrame.new(feet + nose * 4 + Vector3.new(0, 4, 0))
+	if self.trailHost then
+		self.trailHost.CFrame = CFrame.new(feet - nose * 1.2 + Vector3.new(0, 2.2, 0))
+		self.trail.Enabled = snap.phase == "running"
+		local hot = snap.boosting or (snap.power or 0) > 0
+		self.trail.WidthScale = NumberSequence.new(if hot then 1.4 else 0.7)
 	end
-	self:_showFrame(frameName)
-	self:_poseDino(snap, frameName)
+end
+
+function RenderAdapter:draw(snap, view)
+	if self.useCharacter then
+		self:_followRig(snap)
+	else
+		local frameName = snap.frame or "stand"
+		if not self.frames[frameName] then
+			frameName = "stand"
+		end
+		self:_showFrame(frameName)
+		self:_poseDino(snap, frameName)
+	end
 	self:_syncObstacles(snap)
 	self:_syncWorld(snap)
 	if snap.cue == "hurt" or snap.cue == "land" then
