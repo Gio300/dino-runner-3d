@@ -41,12 +41,12 @@
     },
     "Lighting": {
       "$properties": {
-        "Ambient": [0.1, 0.1, 0.12],
-        "Brightness": 0,
+        "Ambient": [0.42, 0.42, 0.48],
+        "Brightness": 1,
         "ClockTime": 0,
         "GeographicLatitude": 0,
         "GlobalShadows": false,
-        "OutdoorAmbient": [0.02, 0.02, 0.03],
+        "OutdoorAmbient": [0.3, 0.3, 0.36],
         "EnvironmentDiffuseScale": 0,
         "EnvironmentSpecularScale": 0,
         "Technology": "ShadowMap",
@@ -66,12 +66,12 @@
       "DinoAtmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.28,
+          "Density": 0.06,
           "Offset": 0.15,
           "Color": [0, 0, 0],
           "Decay": [0.16, 0.08, 0.06],
           "Glare": 0,
-          "Haze": 1.2
+          "Haze": 0
         }
       },
       "DinoGrade": {

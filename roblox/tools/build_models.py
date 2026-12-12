@@ -192,7 +192,21 @@ def obstacle_model(rows: list[str]) -> dict:
 
 
 def neon(name: str, size, position, transparency: float) -> dict:
-    return part(name, size, position, NEON, "Neon", transparency)
+    # Floor lines were a fraction of a stud wide and nearly invisible in edit mode.
+    # Keep the long axis, thicken the other horizontal axis and the height, sit
+    # floor pieces on y = 0.07, and don't let them fade past 0.15.
+    sx, sy, sz = size
+    longest = max(sx, sy, sz)
+    if sx < longest:
+        sx = max(sx, 0.35)
+    if sz < longest:
+        sz = max(sz, 0.35)
+    sy = max(sy, 0.12)
+    x, y, z = position
+    if y < 0.5:
+        y = 0.07
+    transparency = min(transparency, 0.15)
+    return part(name, (sx, sy, sz), (x, y, z), NEON, "Neon", transparency)
 
 
 def segment_children() -> list:

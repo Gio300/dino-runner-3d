@@ -25,7 +25,7 @@ Visible while `rojo serve` is connected, before Play:
 - `Workspace.Stage`: black floor, white neon grid and edges, a left-hand bend, the start pad, `StartSpawn`, a cactus, and a low bird.
 - `Workspace.Dino`: the stand-pose gray voxel T-rex with a white `Highlight`.
 - `Workspace.SkyAsteroid`: the giant asteroid, placed up and ahead of the start.
-- `Lighting`: dark ambient, `DinoBloom`, `DinoAtmosphere`, `DinoGrade`, and `DinoSky` (stars, no sun or moon).
+- `Lighting`: ambient `(0.42, 0.42, 0.48)`, outdoor ambient `(0.3, 0.3, 0.36)`, brightness `1`, `DinoBloom`, a light `DinoAtmosphere` (density `0.06`, haze `0`), `DinoGrade`, and `DinoSky` (stars, no sun or moon). There is no Workspace Camera. To frame the start in edit mode, paste this in the command bar: `workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(-16, 13, -30), Vector3.new(14, 3, 2))`.
 - `ReplicatedStorage.Templates`: every dino frame, cactus, bird, straight segment, `CornerLeft`, `CornerRight`, and the asteroid. These sit in the Explorer, not in the 3D view, until Play clones them.
 
 Only after Play:

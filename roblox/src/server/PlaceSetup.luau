@@ -23,9 +23,9 @@ end
 
 local function applyLighting()
 	Lighting.ClockTime = 0
-	Lighting.Brightness = 0
-	Lighting.Ambient = Color3.fromRGB(28, 28, 34)
-	Lighting.OutdoorAmbient = Color3.fromRGB(4, 4, 8)
+	Lighting.Brightness = 1
+	Lighting.Ambient = Color3.new(0.42, 0.42, 0.48)
+	Lighting.OutdoorAmbient = Color3.new(0.3, 0.3, 0.36)
 	Lighting.EnvironmentDiffuseScale = 0
 	Lighting.EnvironmentSpecularScale = 0
 	Lighting.GlobalShadows = false
@@ -43,17 +43,18 @@ local function applyLighting()
 		bloom.Threshold = 0.82
 		bloom.Parent = Lighting
 	end
-	if not Lighting:FindFirstChild("DinoAtmosphere") then
-		local atmosphere = Instance.new("Atmosphere")
+	local atmosphere = Lighting:FindFirstChild("DinoAtmosphere")
+	if not atmosphere then
+		atmosphere = Instance.new("Atmosphere")
 		atmosphere.Name = "DinoAtmosphere"
-		atmosphere.Density = 0.28
 		atmosphere.Offset = 0.15
 		atmosphere.Color = Color3.new(0, 0, 0)
 		atmosphere.Decay = Color3.fromRGB(40, 20, 16)
 		atmosphere.Glare = 0
-		atmosphere.Haze = 1.2
 		atmosphere.Parent = Lighting
 	end
+	atmosphere.Density = 0.06
+	atmosphere.Haze = 0
 	if not Lighting:FindFirstChild("DinoGrade") then
 		local grade = Instance.new("ColorCorrectionEffect")
 		grade.Name = "DinoGrade"

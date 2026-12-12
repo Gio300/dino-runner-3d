@@ -3,11 +3,11 @@
     <Properties>
       <string name="Name">Lighting</string>
       <Color3 name="Ambient">
-        <R>0.1</R>
-        <G>0.1</G>
-        <B>0.12</B>
+        <R>0.42</R>
+        <G>0.42</G>
+        <B>0.48</B>
       </Color3>
-      <float name="Brightness">0</float>
+      <float name="Brightness">1</float>
       <float name="ClockTime">0</float>
       <float name="EnvironmentDiffuseScale">0</float>
       <float name="EnvironmentSpecularScale">0</float>
@@ -21,9 +21,9 @@
       <float name="GeographicLatitude">0</float>
       <bool name="GlobalShadows">false</bool>
       <Color3 name="OutdoorAmbient">
-        <R>0.02</R>
-        <G>0.02</G>
-        <B>0.03</B>
+        <R>0.3</R>
+        <G>0.3</G>
+        <B>0.36</B>
       </Color3>
       <token name="Technology">3</token>
     </Properties>
@@ -40,9 +40,9 @@
           <G>0.08</G>
           <B>0.06</B>
         </Color3>
-        <float name="Density">0.28</float>
+        <float name="Density">0.06</float>
         <float name="Glare">0</float>
-        <float name="Haze">1.2</float>
+        <float name="Haze">0</float>
         <float name="Offset">0.15</float>
       </Properties>
     </Item>
@@ -54198,7 +54198,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.08</Y>
+                <Y>0.07</Y>
                 <Z>43.6</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54218,8 +54218,8 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.1</Y>
-                <Z>0.14</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
               <float name="Transparency">0.08</float>
@@ -54232,7 +54232,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.08</Y>
+                <Y>0.07</Y>
                 <Z>-43.6</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54252,11 +54252,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.1</Y>
-                <Z>0.14</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.2</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1618">
@@ -54266,7 +54266,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>43.6</X>
-                <Y>0.08</Y>
+                <Y>0.07</Y>
                 <Z>77.25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54285,8 +54285,8 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.14</X>
-                <Y>0.1</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>64</Z>
               </Vector3>
               <token name="TopSurface">0</token>
@@ -54300,7 +54300,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>0</X>
-                <Y>0.08</Y>
+                <Y>0.07</Y>
                 <Z>107.6</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54320,8 +54320,8 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>90</X>
-                <Y>0.1</Y>
-                <Z>0.14</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
               <float name="Transparency">0.12</float>
@@ -54334,7 +54334,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>-35</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54354,11 +54354,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.45</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1621">
@@ -54368,7 +54368,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>-23</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54388,11 +54388,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.45</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1622">
@@ -54402,7 +54402,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>-11</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54422,11 +54422,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.45</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1623">
@@ -54436,7 +54436,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>1</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54456,11 +54456,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.45</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1624">
@@ -54470,7 +54470,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>13</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54490,11 +54490,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.45</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1625">
@@ -54504,7 +54504,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54524,11 +54524,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.45</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1626">
@@ -54538,7 +54538,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-35</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>77.25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54557,12 +54557,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>64</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.5</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1627">
@@ -54572,7 +54572,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-23</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>77.25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54591,12 +54591,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>64</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.5</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1628">
@@ -54606,7 +54606,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-11</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>77.25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54625,12 +54625,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>64</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.5</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1629">
@@ -54640,7 +54640,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>1</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>77.25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54659,12 +54659,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>64</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.5</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1630">
@@ -54674,7 +54674,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>13</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>77.25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54693,12 +54693,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>64</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.5</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1631">
@@ -54708,7 +54708,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>25</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>77.25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54727,12 +54727,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>64</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.5</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1632">
@@ -54761,9 +54761,9 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.2</X>
+                <X>0.35</X>
                 <Y>16</Y>
-                <Z>0.2</Z>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
               <float name="Transparency">0.15</float>
@@ -54862,7 +54862,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.08</Y>
+                <Y>0.07</Y>
                 <Z>43.6</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54882,8 +54882,8 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.1</Y>
-                <Z>0.14</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
               <float name="Transparency">0.08</float>
@@ -54896,7 +54896,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.08</Y>
+                <Y>0.07</Y>
                 <Z>-43.6</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54916,11 +54916,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.1</Y>
-                <Z>0.14</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.2</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1638">
@@ -54930,7 +54930,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-43.6</X>
-                <Y>0.08</Y>
+                <Y>0.07</Y>
                 <Z>-77.25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54949,8 +54949,8 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.14</X>
-                <Y>0.1</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>64</Z>
               </Vector3>
               <token name="TopSurface">0</token>
@@ -54964,7 +54964,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>0</X>
-                <Y>0.08</Y>
+                <Y>0.07</Y>
                 <Z>-107.6</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -54984,8 +54984,8 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>90</X>
-                <Y>0.1</Y>
-                <Z>0.14</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
               <float name="Transparency">0.12</float>
@@ -54998,7 +54998,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>-35</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55018,11 +55018,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.45</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1641">
@@ -55032,7 +55032,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>-23</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55052,11 +55052,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.45</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1642">
@@ -55066,7 +55066,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>-11</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55086,11 +55086,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.45</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1643">
@@ -55100,7 +55100,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>1</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55120,11 +55120,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.45</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1644">
@@ -55134,7 +55134,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>13</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55154,11 +55154,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.45</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1645">
@@ -55168,7 +55168,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-32</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55188,11 +55188,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>64</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.45</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1646">
@@ -55202,7 +55202,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-35</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>-77.25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55221,12 +55221,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>64</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.5</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1647">
@@ -55236,7 +55236,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-23</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>-77.25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55255,12 +55255,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>64</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.5</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1648">
@@ -55270,7 +55270,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>-11</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>-77.25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55289,12 +55289,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>64</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.5</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1649">
@@ -55304,7 +55304,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>1</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>-77.25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55323,12 +55323,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>64</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.5</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1650">
@@ -55338,7 +55338,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>13</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>-77.25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55357,12 +55357,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>64</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.5</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1651">
@@ -55372,7 +55372,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>25</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>-77.25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55391,12 +55391,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>64</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.5</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1652">
@@ -55425,9 +55425,9 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.2</X>
+                <X>0.35</X>
                 <Y>16</Y>
-                <Z>0.2</Z>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
               <float name="Transparency">0.15</float>
@@ -55493,7 +55493,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>48</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>-39</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55513,11 +55513,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>96</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.42</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1656">
@@ -55527,7 +55527,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>48</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>-31</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55547,11 +55547,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>96</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.42</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1657">
@@ -55561,7 +55561,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>48</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>-23</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55581,11 +55581,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>96</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.42</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1658">
@@ -55595,7 +55595,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>48</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>-15</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55615,11 +55615,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>96</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.42</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1659">
@@ -55629,7 +55629,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>48</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>-7</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55649,11 +55649,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>96</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.42</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1660">
@@ -55663,7 +55663,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>48</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>1</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55683,11 +55683,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>96</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.42</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1661">
@@ -55697,7 +55697,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>48</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>9</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55717,11 +55717,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>96</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.42</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1662">
@@ -55731,7 +55731,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>48</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>17</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55751,11 +55751,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>96</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.42</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1663">
@@ -55765,7 +55765,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>48</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>25</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55785,11 +55785,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>96</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.42</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1664">
@@ -55799,7 +55799,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>48</X>
-                <Y>0.03</Y>
+                <Y>0.07</Y>
                 <Z>33</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55819,11 +55819,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>96</X>
-                <Y>0.05</Y>
-                <Z>0.08</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.42</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1665">
@@ -55833,7 +55833,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>8</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>0</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55852,12 +55852,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>90</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.62</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1666">
@@ -55867,7 +55867,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>16</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>0</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55886,12 +55886,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>90</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.62</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1667">
@@ -55901,7 +55901,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>24</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>0</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55920,12 +55920,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>90</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.62</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1668">
@@ -55935,7 +55935,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>32</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>0</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55954,12 +55954,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>90</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.62</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1669">
@@ -55969,7 +55969,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>40</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>0</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -55988,12 +55988,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>90</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.62</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1670">
@@ -56003,7 +56003,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>48</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>0</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -56022,12 +56022,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>90</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.62</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1671">
@@ -56037,7 +56037,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>56</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>0</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -56056,12 +56056,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>90</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.62</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1672">
@@ -56071,7 +56071,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>64</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>0</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -56090,12 +56090,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>90</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.62</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1673">
@@ -56105,7 +56105,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>72</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>0</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -56124,12 +56124,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>90</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.62</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1674">
@@ -56139,7 +56139,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>80</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>0</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -56158,12 +56158,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>90</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.62</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1675">
@@ -56173,7 +56173,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>88</X>
-                <Y>0.035</Y>
+                <Y>0.07</Y>
                 <Z>0</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -56192,12 +56192,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.08</X>
-                <Y>0.05</Y>
+                <X>0.35</X>
+                <Y>0.12</Y>
                 <Z>90</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.62</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1676">
@@ -56207,7 +56207,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>48</X>
-                <Y>0.08</Y>
+                <Y>0.07</Y>
                 <Z>43.6</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -56227,8 +56227,8 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>96</X>
-                <Y>0.1</Y>
-                <Z>0.14</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
               <float name="Transparency">0.08</float>
@@ -56241,7 +56241,7 @@ return Sprites
               <token name="BottomSurface">0</token>
               <CoordinateFrame name="CFrame">
                 <X>48</X>
-                <Y>0.08</Y>
+                <Y>0.07</Y>
                 <Z>-43.6</Z>
                 <R00>1</R00>
                 <R01>0</R01>
@@ -56261,11 +56261,11 @@ return Sprites
               <token name="Material">288</token>
               <Vector3 name="size">
                 <X>96</X>
-                <Y>0.1</Y>
-                <Z>0.14</Z>
+                <Y>0.12</Y>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.2</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1678">
@@ -56294,12 +56294,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.16</X>
+                <X>0.35</X>
                 <Y>18</Y>
-                <Z>0.16</Z>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.18</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1679">
@@ -56330,10 +56330,10 @@ return Sprites
               <Vector3 name="size">
                 <X>1.1</X>
                 <Y>0.12</Y>
-                <Z>0.12</Z>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.28</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1680">
@@ -56362,12 +56362,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.16</X>
+                <X>0.35</X>
                 <Y>18</Y>
-                <Z>0.16</Z>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.18</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1681">
@@ -56398,10 +56398,10 @@ return Sprites
               <Vector3 name="size">
                 <X>1.1</X>
                 <Y>0.12</Y>
-                <Z>0.12</Z>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.28</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1682">
@@ -56430,12 +56430,12 @@ return Sprites
               <Color3uint8 name="Color3uint8">15529215</Color3uint8>
               <token name="Material">288</token>
               <Vector3 name="size">
-                <X>0.16</X>
+                <X>0.35</X>
                 <Y>18</Y>
-                <Z>0.16</Z>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.18</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1683">
@@ -56466,10 +56466,10 @@ return Sprites
               <Vector3 name="size">
                 <X>1.1</X>
                 <Y>0.12</Y>
-                <Z>0.12</Z>
+                <Z>0.35</Z>
               </Vector3>
               <token name="TopSurface">0</token>
-              <float name="Transparency">0.28</float>
+              <float name="Transparency">0.15</float>
             </Properties>
           </Item>
           <Item class="Part" referent="1684">
@@ -56817,9 +56817,9 @@ end
 
 local function applyLighting()
 	Lighting.ClockTime = 0
-	Lighting.Brightness = 0
-	Lighting.Ambient = Color3.fromRGB(28, 28, 34)
-	Lighting.OutdoorAmbient = Color3.fromRGB(4, 4, 8)
+	Lighting.Brightness = 1
+	Lighting.Ambient = Color3.new(0.42, 0.42, 0.48)
+	Lighting.OutdoorAmbient = Color3.new(0.3, 0.3, 0.36)
 	Lighting.EnvironmentDiffuseScale = 0
 	Lighting.EnvironmentSpecularScale = 0
 	Lighting.GlobalShadows = false
@@ -56837,17 +56837,18 @@ local function applyLighting()
 		bloom.Threshold = 0.82
 		bloom.Parent = Lighting
 	end
-	if not Lighting:FindFirstChild("DinoAtmosphere") then
-		local atmosphere = Instance.new("Atmosphere")
+	local atmosphere = Lighting:FindFirstChild("DinoAtmosphere")
+	if not atmosphere then
+		atmosphere = Instance.new("Atmosphere")
 		atmosphere.Name = "DinoAtmosphere"
-		atmosphere.Density = 0.28
 		atmosphere.Offset = 0.15
 		atmosphere.Color = Color3.new(0, 0, 0)
 		atmosphere.Decay = Color3.fromRGB(40, 20, 16)
 		atmosphere.Glare = 0
-		atmosphere.Haze = 1.2
 		atmosphere.Parent = Lighting
 	end
+	atmosphere.Density = 0.06
+	atmosphere.Haze = 0
 	if not Lighting:FindFirstChild("DinoGrade") then
 		local grade = Instance.new("ColorCorrectionEffect")
 		grade.Name = "DinoGrade"
@@ -66222,7 +66223,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>52</X>
-            <Y>0.03</Y>
+            <Y>0.07</Y>
             <Z>-37</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66242,11 +66243,11 @@ return SettingsAdapter
           <token name="Material">288</token>
           <Vector3 name="size">
             <X>120</X>
-            <Y>0.05</Y>
-            <Z>0.08</Z>
+            <Y>0.12</Y>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.4</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1936">
@@ -66256,7 +66257,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>52</X>
-            <Y>0.03</Y>
+            <Y>0.07</Y>
             <Z>-29</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66276,11 +66277,11 @@ return SettingsAdapter
           <token name="Material">288</token>
           <Vector3 name="size">
             <X>120</X>
-            <Y>0.05</Y>
-            <Z>0.08</Z>
+            <Y>0.12</Y>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.4</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1937">
@@ -66290,7 +66291,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>52</X>
-            <Y>0.03</Y>
+            <Y>0.07</Y>
             <Z>-21</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66310,11 +66311,11 @@ return SettingsAdapter
           <token name="Material">288</token>
           <Vector3 name="size">
             <X>120</X>
-            <Y>0.05</Y>
-            <Z>0.08</Z>
+            <Y>0.12</Y>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.4</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1938">
@@ -66324,7 +66325,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>52</X>
-            <Y>0.03</Y>
+            <Y>0.07</Y>
             <Z>-13</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66344,11 +66345,11 @@ return SettingsAdapter
           <token name="Material">288</token>
           <Vector3 name="size">
             <X>120</X>
-            <Y>0.05</Y>
-            <Z>0.08</Z>
+            <Y>0.12</Y>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.4</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1939">
@@ -66358,7 +66359,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>52</X>
-            <Y>0.03</Y>
+            <Y>0.07</Y>
             <Z>-5</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66378,11 +66379,11 @@ return SettingsAdapter
           <token name="Material">288</token>
           <Vector3 name="size">
             <X>120</X>
-            <Y>0.05</Y>
-            <Z>0.08</Z>
+            <Y>0.12</Y>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.4</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1940">
@@ -66392,7 +66393,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>52</X>
-            <Y>0.03</Y>
+            <Y>0.07</Y>
             <Z>3</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66412,11 +66413,11 @@ return SettingsAdapter
           <token name="Material">288</token>
           <Vector3 name="size">
             <X>120</X>
-            <Y>0.05</Y>
-            <Z>0.08</Z>
+            <Y>0.12</Y>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.4</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1941">
@@ -66426,7 +66427,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>52</X>
-            <Y>0.03</Y>
+            <Y>0.07</Y>
             <Z>11</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66446,11 +66447,11 @@ return SettingsAdapter
           <token name="Material">288</token>
           <Vector3 name="size">
             <X>120</X>
-            <Y>0.05</Y>
-            <Z>0.08</Z>
+            <Y>0.12</Y>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.4</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1942">
@@ -66460,7 +66461,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>52</X>
-            <Y>0.03</Y>
+            <Y>0.07</Y>
             <Z>19</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66480,11 +66481,11 @@ return SettingsAdapter
           <token name="Material">288</token>
           <Vector3 name="size">
             <X>120</X>
-            <Y>0.05</Y>
-            <Z>0.08</Z>
+            <Y>0.12</Y>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.4</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1943">
@@ -66494,7 +66495,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>52</X>
-            <Y>0.03</Y>
+            <Y>0.07</Y>
             <Z>27</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66514,11 +66515,11 @@ return SettingsAdapter
           <token name="Material">288</token>
           <Vector3 name="size">
             <X>120</X>
-            <Y>0.05</Y>
-            <Z>0.08</Z>
+            <Y>0.12</Y>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.4</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1944">
@@ -66528,7 +66529,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>52</X>
-            <Y>0.03</Y>
+            <Y>0.07</Y>
             <Z>35</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66548,11 +66549,11 @@ return SettingsAdapter
           <token name="Material">288</token>
           <Vector3 name="size">
             <X>120</X>
-            <Y>0.05</Y>
-            <Z>0.08</Z>
+            <Y>0.12</Y>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.4</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1945">
@@ -66562,7 +66563,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>8</X>
-            <Y>0.035</Y>
+            <Y>0.07</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66581,12 +66582,12 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.08</X>
-            <Y>0.05</Y>
+            <X>0.35</X>
+            <Y>0.12</Y>
             <Z>90</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.6</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1946">
@@ -66596,7 +66597,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>16</X>
-            <Y>0.035</Y>
+            <Y>0.07</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66615,12 +66616,12 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.08</X>
-            <Y>0.05</Y>
+            <X>0.35</X>
+            <Y>0.12</Y>
             <Z>90</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.6</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1947">
@@ -66630,7 +66631,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>24</X>
-            <Y>0.035</Y>
+            <Y>0.07</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66649,12 +66650,12 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.08</X>
-            <Y>0.05</Y>
+            <X>0.35</X>
+            <Y>0.12</Y>
             <Z>90</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.6</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1948">
@@ -66664,7 +66665,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>32</X>
-            <Y>0.035</Y>
+            <Y>0.07</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66683,12 +66684,12 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.08</X>
-            <Y>0.05</Y>
+            <X>0.35</X>
+            <Y>0.12</Y>
             <Z>90</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.6</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1949">
@@ -66698,7 +66699,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>40</X>
-            <Y>0.035</Y>
+            <Y>0.07</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66717,12 +66718,12 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.08</X>
-            <Y>0.05</Y>
+            <X>0.35</X>
+            <Y>0.12</Y>
             <Z>90</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.6</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1950">
@@ -66732,7 +66733,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>48</X>
-            <Y>0.035</Y>
+            <Y>0.07</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66751,12 +66752,12 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.08</X>
-            <Y>0.05</Y>
+            <X>0.35</X>
+            <Y>0.12</Y>
             <Z>90</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.6</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1951">
@@ -66766,7 +66767,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>56</X>
-            <Y>0.035</Y>
+            <Y>0.07</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66785,12 +66786,12 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.08</X>
-            <Y>0.05</Y>
+            <X>0.35</X>
+            <Y>0.12</Y>
             <Z>90</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.6</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1952">
@@ -66800,7 +66801,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>64</X>
-            <Y>0.035</Y>
+            <Y>0.07</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66819,12 +66820,12 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.08</X>
-            <Y>0.05</Y>
+            <X>0.35</X>
+            <Y>0.12</Y>
             <Z>90</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.6</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1953">
@@ -66834,7 +66835,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>72</X>
-            <Y>0.035</Y>
+            <Y>0.07</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66853,12 +66854,12 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.08</X>
-            <Y>0.05</Y>
+            <X>0.35</X>
+            <Y>0.12</Y>
             <Z>90</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.6</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1954">
@@ -66868,7 +66869,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>80</X>
-            <Y>0.035</Y>
+            <Y>0.07</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66887,12 +66888,12 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.08</X>
-            <Y>0.05</Y>
+            <X>0.35</X>
+            <Y>0.12</Y>
             <Z>90</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.6</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1955">
@@ -66902,7 +66903,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>88</X>
-            <Y>0.035</Y>
+            <Y>0.07</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66921,12 +66922,12 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.08</X>
-            <Y>0.05</Y>
+            <X>0.35</X>
+            <Y>0.12</Y>
             <Z>90</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.6</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1956">
@@ -66936,7 +66937,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>96</X>
-            <Y>0.035</Y>
+            <Y>0.07</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66955,12 +66956,12 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.08</X>
-            <Y>0.05</Y>
+            <X>0.35</X>
+            <Y>0.12</Y>
             <Z>90</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.6</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1957">
@@ -66970,7 +66971,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>104</X>
-            <Y>0.035</Y>
+            <Y>0.07</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -66989,12 +66990,12 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.08</X>
-            <Y>0.05</Y>
+            <X>0.35</X>
+            <Y>0.12</Y>
             <Z>90</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.6</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1958">
@@ -67004,7 +67005,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>52</X>
-            <Y>0.1</Y>
+            <Y>0.07</Y>
             <Z>43.8</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -67025,7 +67026,7 @@ return SettingsAdapter
           <Vector3 name="size">
             <X>120</X>
             <Y>0.12</Y>
-            <Z>0.16</Z>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
           <float name="Transparency">0.05</float>
@@ -67038,7 +67039,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>52</X>
-            <Y>0.1</Y>
+            <Y>0.07</Y>
             <Z>-43.8</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -67059,7 +67060,7 @@ return SettingsAdapter
           <Vector3 name="size">
             <X>120</X>
             <Y>0.12</Y>
-            <Z>0.16</Z>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
           <float name="Transparency">0.12</float>
@@ -67072,7 +67073,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>143.8</X>
-            <Y>0.1</Y>
+            <Y>0.07</Y>
             <Z>81.3</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -67091,7 +67092,7 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.16</X>
+            <X>0.35</X>
             <Y>0.12</Y>
             <Z>72</Z>
           </Vector3>
@@ -67106,7 +67107,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>100</X>
-            <Y>0.1</Y>
+            <Y>0.07</Y>
             <Z>116.1</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -67127,7 +67128,7 @@ return SettingsAdapter
           <Vector3 name="size">
             <X>90</X>
             <Y>0.12</Y>
-            <Z>0.16</Z>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
           <float name="Transparency">0.08</float>
@@ -67159,9 +67160,9 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.18</X>
+            <X>0.35</X>
             <Y>18</Y>
-            <Z>0.18</Z>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
           <float name="Transparency">0.15</float>
@@ -67195,10 +67196,10 @@ return SettingsAdapter
           <Vector3 name="size">
             <X>1.2</X>
             <Y>0.14</Y>
-            <Z>0.14</Z>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.25</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1964">
@@ -67227,9 +67228,9 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.18</X>
+            <X>0.35</X>
             <Y>18</Y>
-            <Z>0.18</Z>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
           <float name="Transparency">0.15</float>
@@ -67263,10 +67264,10 @@ return SettingsAdapter
           <Vector3 name="size">
             <X>1.2</X>
             <Y>0.14</Y>
-            <Z>0.14</Z>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.25</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1966">
@@ -67295,9 +67296,9 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.18</X>
+            <X>0.35</X>
             <Y>18</Y>
-            <Z>0.18</Z>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
           <float name="Transparency">0.15</float>
@@ -67331,10 +67332,10 @@ return SettingsAdapter
           <Vector3 name="size">
             <X>1.2</X>
             <Y>0.14</Y>
-            <Z>0.14</Z>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
-          <float name="Transparency">0.25</float>
+          <float name="Transparency">0.15</float>
         </Properties>
       </Item>
       <Item class="Part" referent="1968">
@@ -67445,7 +67446,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>5.1</X>
-            <Y>0.1</Y>
+            <Y>0.07</Y>
             <Z>7</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -67465,8 +67466,8 @@ return SettingsAdapter
           <token name="Material">288</token>
           <Vector3 name="size">
             <X>16.4</X>
-            <Y>0.08</Y>
-            <Z>0.12</Z>
+            <Y>0.12</Y>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
           <float name="Transparency">0.02</float>
@@ -67479,7 +67480,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>5.1</X>
-            <Y>0.1</Y>
+            <Y>0.07</Y>
             <Z>-7</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -67499,8 +67500,8 @@ return SettingsAdapter
           <token name="Material">288</token>
           <Vector3 name="size">
             <X>16.4</X>
-            <Y>0.08</Y>
-            <Z>0.12</Z>
+            <Y>0.12</Y>
+            <Z>0.35</Z>
           </Vector3>
           <token name="TopSurface">0</token>
           <float name="Transparency">0.02</float>
@@ -67513,7 +67514,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>-2.9</X>
-            <Y>0.1</Y>
+            <Y>0.07</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -67532,8 +67533,8 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.12</X>
-            <Y>0.08</Y>
+            <X>0.35</X>
+            <Y>0.12</Y>
             <Z>14</Z>
           </Vector3>
           <token name="TopSurface">0</token>
@@ -67547,7 +67548,7 @@ return SettingsAdapter
           <token name="BottomSurface">0</token>
           <CoordinateFrame name="CFrame">
             <X>13.1</X>
-            <Y>0.1</Y>
+            <Y>0.07</Y>
             <Z>0</Z>
             <R00>1</R00>
             <R01>0</R01>
@@ -67566,8 +67567,8 @@ return SettingsAdapter
           <Color3uint8 name="Color3uint8">15529215</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="size">
-            <X>0.12</X>
-            <Y>0.08</Y>
+            <X>0.35</X>
+            <Y>0.12</Y>
             <Z>14</Z>
           </Vector3>
           <token name="TopSurface">0</token>
