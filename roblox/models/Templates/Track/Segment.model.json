@@ -50,12 +50,12 @@
         "CastShadow": false,
         "Size": [
           96,
-          0.05,
-          0.08
+          0.12,
+          0.35
         ],
         "CFrame": [
           48.0,
-          0.03,
+          0.07,
           -39.0,
           1,
           0,
@@ -75,7 +75,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.42
+        "Transparency": 0.15
       }
     },
     {
@@ -89,12 +89,12 @@
         "CastShadow": false,
         "Size": [
           96,
-          0.05,
-          0.08
+          0.12,
+          0.35
         ],
         "CFrame": [
           48.0,
-          0.03,
+          0.07,
           -31.0,
           1,
           0,
@@ -114,7 +114,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.42
+        "Transparency": 0.15
       }
     },
     {
@@ -128,12 +128,12 @@
         "CastShadow": false,
         "Size": [
           96,
-          0.05,
-          0.08
+          0.12,
+          0.35
         ],
         "CFrame": [
           48.0,
-          0.03,
+          0.07,
           -23.0,
           1,
           0,
@@ -153,7 +153,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.42
+        "Transparency": 0.15
       }
     },
     {
@@ -167,12 +167,12 @@
         "CastShadow": false,
         "Size": [
           96,
-          0.05,
-          0.08
+          0.12,
+          0.35
         ],
         "CFrame": [
           48.0,
-          0.03,
+          0.07,
           -15.0,
           1,
           0,
@@ -192,7 +192,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.42
+        "Transparency": 0.15
       }
     },
     {
@@ -206,12 +206,12 @@
         "CastShadow": false,
         "Size": [
           96,
-          0.05,
-          0.08
+          0.12,
+          0.35
         ],
         "CFrame": [
           48.0,
-          0.03,
+          0.07,
           -7.0,
           1,
           0,
@@ -231,7 +231,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.42
+        "Transparency": 0.15
       }
     },
     {
@@ -245,12 +245,12 @@
         "CastShadow": false,
         "Size": [
           96,
-          0.05,
-          0.08
+          0.12,
+          0.35
         ],
         "CFrame": [
           48.0,
-          0.03,
+          0.07,
           1.0,
           1,
           0,
@@ -270,7 +270,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.42
+        "Transparency": 0.15
       }
     },
     {
@@ -284,12 +284,12 @@
         "CastShadow": false,
         "Size": [
           96,
-          0.05,
-          0.08
+          0.12,
+          0.35
         ],
         "CFrame": [
           48.0,
-          0.03,
+          0.07,
           9.0,
           1,
           0,
@@ -309,7 +309,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.42
+        "Transparency": 0.15
       }
     },
     {
@@ -323,12 +323,12 @@
         "CastShadow": false,
         "Size": [
           96,
-          0.05,
-          0.08
+          0.12,
+          0.35
         ],
         "CFrame": [
           48.0,
-          0.03,
+          0.07,
           17.0,
           1,
           0,
@@ -348,7 +348,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.42
+        "Transparency": 0.15
       }
     },
     {
@@ -362,12 +362,12 @@
         "CastShadow": false,
         "Size": [
           96,
-          0.05,
-          0.08
+          0.12,
+          0.35
         ],
         "CFrame": [
           48.0,
-          0.03,
+          0.07,
           25.0,
           1,
           0,
@@ -387,7 +387,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.42
+        "Transparency": 0.15
       }
     },
     {
@@ -401,12 +401,12 @@
         "CastShadow": false,
         "Size": [
           96,
-          0.05,
-          0.08
+          0.12,
+          0.35
         ],
         "CFrame": [
           48.0,
-          0.03,
+          0.07,
           33.0,
           1,
           0,
@@ -426,7 +426,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.42
+        "Transparency": 0.15
       }
     },
     {
@@ -439,13 +439,13 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          0.08,
-          0.05,
+          0.35,
+          0.12,
           90
         ],
         "CFrame": [
           8,
-          0.035,
+          0.07,
           0,
           1,
           0,
@@ -465,7 +465,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.62
+        "Transparency": 0.15
       }
     },
     {
@@ -478,13 +478,13 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          0.08,
-          0.05,
+          0.35,
+          0.12,
           90
         ],
         "CFrame": [
           16,
-          0.035,
+          0.07,
           0,
           1,
           0,
@@ -504,7 +504,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.62
+        "Transparency": 0.15
       }
     },
     {
@@ -517,13 +517,13 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          0.08,
-          0.05,
+          0.35,
+          0.12,
           90
         ],
         "CFrame": [
           24,
-          0.035,
+          0.07,
           0,
           1,
           0,
@@ -543,7 +543,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.62
+        "Transparency": 0.15
       }
     },
     {
@@ -556,13 +556,13 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          0.08,
-          0.05,
+          0.35,
+          0.12,
           90
         ],
         "CFrame": [
           32,
-          0.035,
+          0.07,
           0,
           1,
           0,
@@ -582,7 +582,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.62
+        "Transparency": 0.15
       }
     },
     {
@@ -595,13 +595,13 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          0.08,
-          0.05,
+          0.35,
+          0.12,
           90
         ],
         "CFrame": [
           40,
-          0.035,
+          0.07,
           0,
           1,
           0,
@@ -621,7 +621,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.62
+        "Transparency": 0.15
       }
     },
     {
@@ -634,13 +634,13 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          0.08,
-          0.05,
+          0.35,
+          0.12,
           90
         ],
         "CFrame": [
           48,
-          0.035,
+          0.07,
           0,
           1,
           0,
@@ -660,7 +660,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.62
+        "Transparency": 0.15
       }
     },
     {
@@ -673,13 +673,13 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          0.08,
-          0.05,
+          0.35,
+          0.12,
           90
         ],
         "CFrame": [
           56,
-          0.035,
+          0.07,
           0,
           1,
           0,
@@ -699,7 +699,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.62
+        "Transparency": 0.15
       }
     },
     {
@@ -712,13 +712,13 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          0.08,
-          0.05,
+          0.35,
+          0.12,
           90
         ],
         "CFrame": [
           64,
-          0.035,
+          0.07,
           0,
           1,
           0,
@@ -738,7 +738,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.62
+        "Transparency": 0.15
       }
     },
     {
@@ -751,13 +751,13 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          0.08,
-          0.05,
+          0.35,
+          0.12,
           90
         ],
         "CFrame": [
           72,
-          0.035,
+          0.07,
           0,
           1,
           0,
@@ -777,7 +777,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.62
+        "Transparency": 0.15
       }
     },
     {
@@ -790,13 +790,13 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          0.08,
-          0.05,
+          0.35,
+          0.12,
           90
         ],
         "CFrame": [
           80,
-          0.035,
+          0.07,
           0,
           1,
           0,
@@ -816,7 +816,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.62
+        "Transparency": 0.15
       }
     },
     {
@@ -829,13 +829,13 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          0.08,
-          0.05,
+          0.35,
+          0.12,
           90
         ],
         "CFrame": [
           88,
-          0.035,
+          0.07,
           0,
           1,
           0,
@@ -855,7 +855,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.62
+        "Transparency": 0.15
       }
     },
     {
@@ -869,12 +869,12 @@
         "CastShadow": false,
         "Size": [
           96,
-          0.1,
-          0.14
+          0.12,
+          0.35
         ],
         "CFrame": [
           48.0,
-          0.08,
+          0.07,
           43.6,
           1,
           0,
@@ -908,12 +908,12 @@
         "CastShadow": false,
         "Size": [
           96,
-          0.1,
-          0.14
+          0.12,
+          0.35
         ],
         "CFrame": [
           48.0,
-          0.08,
+          0.07,
           -43.6,
           1,
           0,
@@ -933,7 +933,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.2
+        "Transparency": 0.15
       }
     },
     {
@@ -946,9 +946,9 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          0.16,
+          0.35,
           18,
-          0.16
+          0.35
         ],
         "CFrame": [
           18,
@@ -972,7 +972,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.18
+        "Transparency": 0.15
       }
     },
     {
@@ -987,7 +987,7 @@
         "Size": [
           1.1,
           0.12,
-          0.12
+          0.35
         ],
         "CFrame": [
           18,
@@ -1011,7 +1011,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.28
+        "Transparency": 0.15
       }
     },
     {
@@ -1024,9 +1024,9 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          0.16,
+          0.35,
           18,
-          0.16
+          0.35
         ],
         "CFrame": [
           50,
@@ -1050,7 +1050,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.18
+        "Transparency": 0.15
       }
     },
     {
@@ -1065,7 +1065,7 @@
         "Size": [
           1.1,
           0.12,
-          0.12
+          0.35
         ],
         "CFrame": [
           50,
@@ -1089,7 +1089,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.28
+        "Transparency": 0.15
       }
     },
     {
@@ -1102,9 +1102,9 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          0.16,
+          0.35,
           18,
-          0.16
+          0.35
         ],
         "CFrame": [
           82,
@@ -1128,7 +1128,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.18
+        "Transparency": 0.15
       }
     },
     {
@@ -1143,7 +1143,7 @@
         "Size": [
           1.1,
           0.12,
-          0.12
+          0.35
         ],
         "CFrame": [
           82,
@@ -1167,7 +1167,7 @@
         "Material": "Neon",
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
-        "Transparency": 0.28
+        "Transparency": 0.15
       }
     },
     {
