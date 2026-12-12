@@ -11,12 +11,12 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          64,
+          56,
           1.6,
-          90
+          28.0
         ],
         "CFrame": [
-          -32.0,
+          -28.0,
           -0.8,
           0,
           1,
@@ -30,9 +30,9 @@
           1
         ],
         "Color": [
-          0.00784,
-          0.00784,
-          0.01569
+          0.03,
+          0.032,
+          0.045
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -49,14 +49,14 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          90,
+          28.0,
           1.6,
-          64
+          56
         ],
         "CFrame": [
           0,
           -0.8,
-          77.25,
+          42.3,
           1,
           0,
           0,
@@ -68,9 +68,9 @@
           1
         ],
         "Color": [
-          0.00784,
-          0.00784,
-          0.01569
+          0.03,
+          0.032,
+          0.045
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -78,7 +78,7 @@
       }
     },
     {
-      "name": "EdgeInLeft",
+      "name": "InShoulder",
       "className": "Part",
       "properties": {
         "Anchored": true,
@@ -87,14 +87,14 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          64,
-          0.12,
-          0.35
+          56,
+          0.7,
+          38.0
         ],
         "CFrame": [
-          -32.0,
-          0.07,
-          43.6,
+          -28.0,
+          -1.85,
+          0,
           1,
           0,
           0,
@@ -106,9 +106,279 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.015,
+          0.016,
+          0.022
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+      }
+    },
+    {
+      "name": "OutShoulder",
+      "className": "Part",
+      "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+          38.0,
+          0.7,
+          56
+        ],
+        "CFrame": [
+          0,
+          -1.85,
+          42.3,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          0.015,
+          0.016,
+          0.022
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+      }
+    },
+    {
+      "name": "RailInL",
+      "className": "Part",
+      "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+          56,
+          0.7,
+          0.45
+        ],
+        "CFrame": [
+          -28.0,
+          0.48,
+          14.35,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          0.55,
+          0.86,
           1.0
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Transparency": 0.06
+      }
+    },
+    {
+      "name": "RailInR",
+      "className": "Part",
+      "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+          56,
+          0.7,
+          0.45
+        ],
+        "CFrame": [
+          -28.0,
+          0.48,
+          -14.35,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          0.55,
+          0.86,
+          1.0
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Transparency": 0.06
+      }
+    },
+    {
+      "name": "RailOut",
+      "className": "Part",
+      "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+          0.45,
+          0.7,
+          56
+        ],
+        "CFrame": [
+          14.35,
+          0.48,
+          42.3,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          0.55,
+          0.86,
+          1.0
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Transparency": 0.06
+      }
+    },
+    {
+      "name": "RailOutFar",
+      "className": "Part",
+      "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+          28.0,
+          0.18,
+          0.4
+        ],
+        "CFrame": [
+          0,
+          0.2,
+          69.6,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          0.55,
+          0.86,
+          1.0
+        ],
+        "Material": "Neon",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Transparency": 0.06
+      }
+    },
+    {
+      "name": "BendPostPole",
+      "className": "Part",
+      "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+          0.45,
+          11,
+          0.45
+        ],
+        "CFrame": [
+          -8,
+          5.5,
+          18.5,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          0.018,
+          0.02,
+          0.028
+        ],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+      }
+    },
+    {
+      "name": "BendPostEdge",
+      "className": "Part",
+      "properties": {
+        "Anchored": true,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Size": [
+          0.16,
+          11,
+          0.16
+        ],
+        "CFrame": [
+          -8,
+          5.5,
+          18.78,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "Color": [
+          0.32,
+          0.58,
+          0.82
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
@@ -117,7 +387,7 @@
       }
     },
     {
-      "name": "EdgeInRight",
+      "name": "BendPostHead",
       "className": "Part",
       "properties": {
         "Anchored": true,
@@ -126,14 +396,14 @@
         "CanTouch": false,
         "CastShadow": false,
         "Size": [
-          64,
-          0.12,
-          0.35
+          1.4,
+          0.28,
+          1.4
         ],
         "CFrame": [
-          -32.0,
-          0.07,
-          -43.6,
+          -8,
+          11.1,
+          18.5,
           1,
           0,
           0,
@@ -145,599 +415,13 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.15
-      }
-    },
-    {
-      "name": "EdgeOut",
-      "className": "Part",
-      "properties": {
-        "Anchored": true,
-        "CanCollide": false,
-        "CanQuery": false,
-        "CanTouch": false,
-        "CastShadow": false,
-        "Size": [
-          0.35,
-          0.12,
-          64
-        ],
-        "CFrame": [
-          43.6,
-          0.07,
-          77.25,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        "Color": [
-          0.92549,
-          0.95686,
-          1.0
-        ],
-        "Material": "Neon",
-        "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.08
-      }
-    },
-    {
-      "name": "EdgeOutFar",
-      "className": "Part",
-      "properties": {
-        "Anchored": true,
-        "CanCollide": false,
-        "CanQuery": false,
-        "CanTouch": false,
-        "CastShadow": false,
-        "Size": [
-          90,
-          0.12,
-          0.35
-        ],
-        "CFrame": [
-          0,
-          0.07,
-          107.6,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        "Color": [
-          0.92549,
-          0.95686,
-          1.0
-        ],
-        "Material": "Neon",
-        "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.12
-      }
-    },
-    {
-      "name": "GridIn",
-      "className": "Part",
-      "properties": {
-        "Anchored": true,
-        "CanCollide": false,
-        "CanQuery": false,
-        "CanTouch": false,
-        "CastShadow": false,
-        "Size": [
-          64,
-          0.12,
-          0.35
-        ],
-        "CFrame": [
-          -32.0,
-          0.07,
-          -35.0,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        "Color": [
-          0.92549,
-          0.95686,
-          1.0
-        ],
-        "Material": "Neon",
-        "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.15
-      }
-    },
-    {
-      "name": "GridIn",
-      "className": "Part",
-      "properties": {
-        "Anchored": true,
-        "CanCollide": false,
-        "CanQuery": false,
-        "CanTouch": false,
-        "CastShadow": false,
-        "Size": [
-          64,
-          0.12,
-          0.35
-        ],
-        "CFrame": [
-          -32.0,
-          0.07,
-          -23.0,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        "Color": [
-          0.92549,
-          0.95686,
-          1.0
-        ],
-        "Material": "Neon",
-        "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.15
-      }
-    },
-    {
-      "name": "GridIn",
-      "className": "Part",
-      "properties": {
-        "Anchored": true,
-        "CanCollide": false,
-        "CanQuery": false,
-        "CanTouch": false,
-        "CastShadow": false,
-        "Size": [
-          64,
-          0.12,
-          0.35
-        ],
-        "CFrame": [
-          -32.0,
-          0.07,
-          -11.0,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        "Color": [
-          0.92549,
-          0.95686,
-          1.0
-        ],
-        "Material": "Neon",
-        "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.15
-      }
-    },
-    {
-      "name": "GridIn",
-      "className": "Part",
-      "properties": {
-        "Anchored": true,
-        "CanCollide": false,
-        "CanQuery": false,
-        "CanTouch": false,
-        "CastShadow": false,
-        "Size": [
-          64,
-          0.12,
-          0.35
-        ],
-        "CFrame": [
-          -32.0,
-          0.07,
-          1.0,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        "Color": [
-          0.92549,
-          0.95686,
-          1.0
-        ],
-        "Material": "Neon",
-        "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.15
-      }
-    },
-    {
-      "name": "GridIn",
-      "className": "Part",
-      "properties": {
-        "Anchored": true,
-        "CanCollide": false,
-        "CanQuery": false,
-        "CanTouch": false,
-        "CastShadow": false,
-        "Size": [
-          64,
-          0.12,
-          0.35
-        ],
-        "CFrame": [
-          -32.0,
-          0.07,
-          13.0,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        "Color": [
-          0.92549,
-          0.95686,
-          1.0
-        ],
-        "Material": "Neon",
-        "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.15
-      }
-    },
-    {
-      "name": "GridIn",
-      "className": "Part",
-      "properties": {
-        "Anchored": true,
-        "CanCollide": false,
-        "CanQuery": false,
-        "CanTouch": false,
-        "CastShadow": false,
-        "Size": [
-          64,
-          0.12,
-          0.35
-        ],
-        "CFrame": [
-          -32.0,
-          0.07,
-          25.0,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        "Color": [
-          0.92549,
-          0.95686,
-          1.0
-        ],
-        "Material": "Neon",
-        "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.15
-      }
-    },
-    {
-      "name": "GridOut",
-      "className": "Part",
-      "properties": {
-        "Anchored": true,
-        "CanCollide": false,
-        "CanQuery": false,
-        "CanTouch": false,
-        "CastShadow": false,
-        "Size": [
-          0.35,
-          0.12,
-          64
-        ],
-        "CFrame": [
-          -35.0,
-          0.07,
-          77.25,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        "Color": [
-          0.92549,
-          0.95686,
-          1.0
-        ],
-        "Material": "Neon",
-        "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.15
-      }
-    },
-    {
-      "name": "GridOut",
-      "className": "Part",
-      "properties": {
-        "Anchored": true,
-        "CanCollide": false,
-        "CanQuery": false,
-        "CanTouch": false,
-        "CastShadow": false,
-        "Size": [
-          0.35,
-          0.12,
-          64
-        ],
-        "CFrame": [
-          -23.0,
-          0.07,
-          77.25,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        "Color": [
-          0.92549,
-          0.95686,
-          1.0
-        ],
-        "Material": "Neon",
-        "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.15
-      }
-    },
-    {
-      "name": "GridOut",
-      "className": "Part",
-      "properties": {
-        "Anchored": true,
-        "CanCollide": false,
-        "CanQuery": false,
-        "CanTouch": false,
-        "CastShadow": false,
-        "Size": [
-          0.35,
-          0.12,
-          64
-        ],
-        "CFrame": [
-          -11.0,
-          0.07,
-          77.25,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        "Color": [
-          0.92549,
-          0.95686,
-          1.0
-        ],
-        "Material": "Neon",
-        "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.15
-      }
-    },
-    {
-      "name": "GridOut",
-      "className": "Part",
-      "properties": {
-        "Anchored": true,
-        "CanCollide": false,
-        "CanQuery": false,
-        "CanTouch": false,
-        "CastShadow": false,
-        "Size": [
-          0.35,
-          0.12,
-          64
-        ],
-        "CFrame": [
-          1.0,
-          0.07,
-          77.25,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        "Color": [
-          0.92549,
-          0.95686,
-          1.0
-        ],
-        "Material": "Neon",
-        "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.15
-      }
-    },
-    {
-      "name": "GridOut",
-      "className": "Part",
-      "properties": {
-        "Anchored": true,
-        "CanCollide": false,
-        "CanQuery": false,
-        "CanTouch": false,
-        "CastShadow": false,
-        "Size": [
-          0.35,
-          0.12,
-          64
-        ],
-        "CFrame": [
-          13.0,
-          0.07,
-          77.25,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        "Color": [
-          0.92549,
-          0.95686,
-          1.0
-        ],
-        "Material": "Neon",
-        "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.15
-      }
-    },
-    {
-      "name": "GridOut",
-      "className": "Part",
-      "properties": {
-        "Anchored": true,
-        "CanCollide": false,
-        "CanQuery": false,
-        "CanTouch": false,
-        "CastShadow": false,
-        "Size": [
-          0.35,
-          0.12,
-          64
-        ],
-        "CFrame": [
-          25.0,
-          0.07,
-          77.25,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        "Color": [
-          0.92549,
-          0.95686,
-          1.0
-        ],
-        "Material": "Neon",
-        "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.15
-      }
-    },
-    {
-      "name": "CornerPylon",
-      "className": "Part",
-      "properties": {
-        "Anchored": true,
-        "CanCollide": false,
-        "CanQuery": false,
-        "CanTouch": false,
-        "CastShadow": false,
-        "Size": [
-          0.35,
-          16,
-          0.35
-        ],
-        "CFrame": [
-          -39.0,
-          8,
-          39.0,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        "Color": [
-          0.92549,
-          0.95686,
-          1.0
-        ],
-        "Material": "Neon",
-        "TopSurface": "Smooth",
-        "BottomSurface": "Smooth",
-        "Transparency": 0.15
+        "BottomSurface": "Smooth"
       }
     }
   ],

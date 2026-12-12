@@ -23,46 +23,49 @@ end
 
 local function applyLighting()
 	Lighting.ClockTime = 0
-	Lighting.Brightness = 1
-	Lighting.Ambient = Color3.new(0.42, 0.42, 0.48)
-	Lighting.OutdoorAmbient = Color3.new(0.3, 0.3, 0.36)
+	Lighting.Brightness = 2
+	Lighting.Ambient = Color3.new(0.3, 0.32, 0.38)
+	Lighting.OutdoorAmbient = Color3.new(0.18, 0.2, 0.26)
 	Lighting.EnvironmentDiffuseScale = 0
 	Lighting.EnvironmentSpecularScale = 0
 	Lighting.GlobalShadows = false
-	Lighting.FogColor = Color3.new(0, 0, 0)
-	Lighting.FogStart = 360
-	Lighting.FogEnd = 1100
+	Lighting.FogColor = Color3.new(0.01, 0.016, 0.03)
+	Lighting.FogStart = 110
+	Lighting.FogEnd = 460
 	pcall(function()
 		Lighting.Technology = Enum.Technology.ShadowMap
 	end)
-	if not Lighting:FindFirstChild("DinoBloom") then
-		local bloom = Instance.new("BloomEffect")
+	local bloom = Lighting:FindFirstChild("DinoBloom")
+	if not bloom then
+		bloom = Instance.new("BloomEffect")
 		bloom.Name = "DinoBloom"
-		bloom.Intensity = 0.4
-		bloom.Size = 22
-		bloom.Threshold = 0.82
 		bloom.Parent = Lighting
 	end
+	bloom.Intensity = 0.62
+	bloom.Size = 24
+	bloom.Threshold = 0.72
 	local atmosphere = Lighting:FindFirstChild("DinoAtmosphere")
 	if not atmosphere then
 		atmosphere = Instance.new("Atmosphere")
 		atmosphere.Name = "DinoAtmosphere"
-		atmosphere.Offset = 0.15
-		atmosphere.Color = Color3.new(0, 0, 0)
-		atmosphere.Decay = Color3.fromRGB(40, 20, 16)
-		atmosphere.Glare = 0
 		atmosphere.Parent = Lighting
 	end
-	atmosphere.Density = 0.06
-	atmosphere.Haze = 0
-	if not Lighting:FindFirstChild("DinoGrade") then
-		local grade = Instance.new("ColorCorrectionEffect")
+	atmosphere.Density = 0.22
+	atmosphere.Offset = 0.12
+	atmosphere.Color = Color3.new(0.02, 0.03, 0.05)
+	atmosphere.Decay = Color3.new(0.04, 0.08, 0.14)
+	atmosphere.Glare = 0.08
+	atmosphere.Haze = 0.45
+	local grade = Lighting:FindFirstChild("DinoGrade")
+	if not grade then
+		grade = Instance.new("ColorCorrectionEffect")
 		grade.Name = "DinoGrade"
-		grade.Brightness = -0.02
-		grade.Contrast = 0.14
-		grade.Saturation = -0.12
 		grade.Parent = Lighting
 	end
+	grade.Brightness = 0.04
+	grade.Contrast = 0.22
+	grade.Saturation = 0.06
+	grade.TintColor = Color3.new(0.9, 0.95, 1)
 end
 
 local function stripCharacter(player: Player)
