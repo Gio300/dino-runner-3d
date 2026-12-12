@@ -7,6 +7,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local Workspace = game:GetService("Workspace")
 
 local CharacterRig = require(script.Parent:WaitForChild("CharacterRig"))
+local TrackFloor = require(script.Parent:WaitForChild("TrackFloor"))
 
 local PlaceSetup = {}
 
@@ -72,9 +73,14 @@ end
 
 local function ownCharacter(player: Player)
 	player.CharacterAdded:Connect(function(character)
-		local root = character:WaitForChild("HumanoidRootPart")
+		local root = character:WaitForChild("HumanoidRootPart") :: BasePart
+		-- Past the start arch, so the chase camera is not inside the gate.
+		root.CFrame = CFrame.lookAt(TrackFloor.SPAWN, TrackFloor.SPAWN + Vector3.new(1, 0, 0))
+		root.AssemblyLinearVelocity = Vector3.zero
 		task.defer(function()
 			if root.Parent then
+				root.CFrame = CFrame.lookAt(TrackFloor.SPAWN, TrackFloor.SPAWN + Vector3.new(1, 0, 0))
+				root.AssemblyLinearVelocity = Vector3.zero
 				pcall(function()
 					root:SetNetworkOwner(player)
 				end)
@@ -87,6 +93,7 @@ function PlaceSetup.start()
 	-- The dino is the player character. Scriptable movement is already set on
 	-- StarterPlayer so ControlModule does not fight Humanoid:Move.
 	Players.RespawnTime = 1e6
+	TrackFloor.start()
 	CharacterRig.install()
 	StarterPlayer.CharacterAutoLoads = true
 	wipeDefaultInstances()

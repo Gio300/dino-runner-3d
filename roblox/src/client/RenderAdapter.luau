@@ -41,23 +41,6 @@ local function place(list, pose: CFrame)
 	end
 end
 
-local function solidifyBeds(root: Instance?)
-	if not root then
-		return
-	end
-	for _, descendant in root:GetDescendants() do
-		local floor = string.find(descendant.Name, "Bed", 1, true) ~= nil
-			or descendant.Name == "Incoming"
-			or descendant.Name == "Outgoing"
-		if descendant:IsA("BasePart") and floor then
-			descendant.CanCollide = true
-			descendant.CanTouch = true
-			descendant.CanQuery = true
-			descendant.Anchored = true
-		end
-	end
-end
-
 local function armHazard(model: Instance)
 	model:SetAttribute("Hazard", true)
 	for _, descendant in model:GetDescendants() do
@@ -111,11 +94,10 @@ function RenderAdapter.mount(config)
 	folder.Name = "DinoRunnerVisuals"
 	folder.Parent = Workspace
 
-	-- The authored runway stays and becomes the floor the Humanoid walks on.
 	-- Preview cacti are removed so the spawned physics cacti are the only ones.
+	-- The walkable floor is the server's ServerLane, not a client CanCollide edit.
 	local stage = Workspace:FindFirstChild("Stage")
 	if stage then
-		solidifyBeds(stage:FindFirstChild("Runway"))
 		hideShowcase(stage:FindFirstChild("Preview"))
 	end
 	hideShowcase(Workspace:FindFirstChild("Dino"))
@@ -342,7 +324,6 @@ function RenderAdapter:_dropCorner(kind: string, snap, fromFacing: number)
 	local model = template:Clone()
 	model.Name = kind
 	model.Parent = self.folder
-	solidifyBeds(model)
 	local yaw = Heading.yaw(fromFacing)
 	place(capture(model), CFrame.new(snap.x, 0, snap.z or 0) * CFrame.Angles(0, -yaw, 0))
 	table.insert(self.corners, { model = model })
@@ -396,7 +377,6 @@ function RenderAdapter:_ensureGround(snap)
 		local model = self.segmentTemplate:Clone()
 		model.Name = "Segment"
 		model.Parent = self.folder
-		solidifyBeds(model)
 		place(capture(model), CFrame.new(x, 0, z) * CFrame.Angles(0, -yaw, 0))
 		self.groundSlots[key] = { model = model, x = x, z = z }
 	end
@@ -442,8 +422,10 @@ function RenderAdapter:_aimCamera(snap, view)
 	local yaw = snap.visualYaw or 0
 	local fx = math.cos(yaw)
 	local fz = math.sin(yaw)
-	local back = (if chase then chase.back else 8.2) * scale
-	local height = (if chase then chase.height else 3.35) * scale
+	-- Extra lift and distance so the lens sits behind and above the rig,
+	-- clear of the start arch and the voxel body.
+	local back = (if chase then chase.back else 8.2) * scale + 10
+	local height = (if chase then chase.height else 3.35) * scale + 8
 	local side = (if chase then chase.side else 2.6) * scale
 	local lookAhead = (if chase then chase.lookAhead else 8.4) * scale
 	local lookUp = (if chase then chase.lookHeight else 1.15) * scale
@@ -469,6 +451,7 @@ function RenderAdapter:_aimCamera(snap, view)
 		cf = cf * CFrame.new(math.sin(t) * mag, math.cos(t * 1.37) * mag * 0.6, 0)
 	end
 	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CameraSubject = nil
 	camera.FieldOfView = fov
 	camera.CFrame = cf
 end
