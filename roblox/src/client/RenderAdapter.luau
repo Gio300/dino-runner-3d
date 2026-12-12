@@ -81,12 +81,24 @@ function RenderAdapter.mount(config)
 	folder.Name = "DinoRunnerVisuals"
 	folder.Parent = Workspace
 
-	-- Edit mode keeps Stage, Dino, and SkyAsteroid in the viewport. Play clones
-	-- them per client and hides the originals locally so two players do not
-	-- fight over the same parts.
-	hideShowcase(Workspace:FindFirstChild("Stage"))
+	-- The gate stays. The static runway and the preview cacti would sit on top
+	-- of the scrolling lane and the spawned obstacles, so only those hide.
+	local stage = Workspace:FindFirstChild("Stage")
+	if stage then
+		hideShowcase(stage:FindFirstChild("Runway"))
+		hideShowcase(stage:FindFirstChild("Preview"))
+	end
 	hideShowcase(Workspace:FindFirstChild("Dino"))
 	hideShowcase(Workspace:FindFirstChild("SkyAsteroid"))
+	local world = Workspace:FindFirstChild("World")
+	local worldOffsets = nil
+	if world then
+		local debris = world:FindFirstChild("Debris")
+		if debris then
+			debris:Destroy()
+		end
+		worldOffsets = capture(world)
+	end
 
 	local frames = {}
 	local frameOffsets = {}
@@ -134,9 +146,9 @@ function RenderAdapter.mount(config)
 	bulb.Size = Vector3.new(0.4, 0.4, 0.4)
 	bulb.Parent = folder
 	local light = Instance.new("PointLight")
-	light.Brightness = 1.7
-	light.Range = 32
-	light.Color = Color3.fromRGB(214, 224, 255)
+	light.Brightness = 2.2
+	light.Range = 36
+	light.Color = Color3.fromRGB(186, 214, 255)
 	light.Shadows = false
 	light.Parent = bulb
 
@@ -196,6 +208,7 @@ function RenderAdapter.mount(config)
 		lastFacing = nil :: number?,
 		asteroid = asteroid,
 		asteroidOffsets = asteroidOffsets,
+		worldOffsets = worldOffsets,
 		trailHost = trailHost,
 		trail = trail,
 		burstPart = burstPart,
@@ -351,6 +364,10 @@ function RenderAdapter:_syncWorld(snap)
 		end
 	end
 	self:_syncCorners(snap)
+	if self.worldOffsets then
+		local dress = CFrame.new(snap.x, 0, snap.z or 0) * CFrame.Angles(0, -(snap.visualYaw or 0), 0)
+		place(self.worldOffsets, dress)
+	end
 	if self.asteroidOffsets then
 		local lx, lz = -fz, fx
 		local pos = Vector3.new(

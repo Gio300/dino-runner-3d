@@ -22,9 +22,14 @@ SEG_WIDTH = 90
 
 DINO = (186 / 255, 186 / 255, 192 / 255)
 EYE = (14 / 255, 14 / 255, 16 / 255)
-NEON = (236 / 255, 244 / 255, 255 / 255)
-GROUND = (2 / 255, 2 / 255, 4 / 255)
-OBSTACLE = (6 / 255, 6 / 255, 8 / 255)
+# Ice blue, not pure white, so bloom outlines the world without blowing it out.
+ICE = (0.55, 0.86, 1.0)
+ICE_DIM = (0.32, 0.58, 0.82)
+NEON = ICE
+GROUND = (0.03, 0.032, 0.045)
+SHOULDER = (0.015, 0.016, 0.022)
+OBSTACLE = (0.012, 0.014, 0.02)
+DARK = (0.018, 0.02, 0.028)
 ASTEROID = (120 / 255, 32 / 255, 18 / 255)
 ASTEROID_CORE = (28 / 255, 8 / 255, 6 / 255)
 
@@ -158,7 +163,7 @@ def dino_model(rows: list[str], eye: tuple[int, int] | None) -> dict:
                 "SmoothPlastic",
             )
         )
-    children.append(highlight("DinoOutline", (1, 1, 1), 0.18))
+    children.append(highlight("DinoOutline", (0.72, 0.88, 1), 0.4))
     return model(children, (0, 0, 0))
 
 
@@ -178,7 +183,7 @@ def obstacle_model(rows: list[str]) -> dict:
             width = count * STRIDE - GAP
             height = STRIDE - GAP
             position = (((start + col) * 0.5 - 0.5) * STRIDE, (n_rows - row_index + 0.5) * STRIDE, 0)
-            children.append(part("Glow", (width, height, DEPTH), position, NEON, "Neon"))
+            children.append(part("Glow", (width, height, DEPTH), position, ICE, "Neon", 0.04))
             children.append(
                 part(
                     "Fill",
@@ -191,73 +196,184 @@ def obstacle_model(rows: list[str]) -> dict:
     return model(children, (0, 0, 0))
 
 
-def neon(name: str, size, position, transparency: float) -> dict:
-    # Floor lines were a fraction of a stud wide and nearly invisible in edit mode.
-    # Keep the long axis, thicken the other horizontal axis and the height, sit
-    # floor pieces on y = 0.07, and don't let them fade past 0.15.
-    sx, sy, sz = size
-    longest = max(sx, sy, sz)
-    if sx < longest:
-        sx = max(sx, 0.35)
-    if sz < longest:
-        sz = max(sz, 0.35)
-    sy = max(sy, 0.12)
-    x, y, z = position
-    if y < 0.5:
-        y = 0.07
-    transparency = min(transparency, 0.15)
-    return part(name, (sx, sy, sz), (x, y, z), NEON, "Neon", transparency)
+
+# Raised lane. Top of the bed is y = 0 so the voxel dino stands on it.
+LANE_W = 28.0
+LANE_HALF = LANE_W * 0.5
+
+
+def glow(name: str, size, position, transparency: float = 0.06, color=ICE) -> dict:
+    return part(name, size, position, color, "Neon", transparency)
+
+
+def lane_pieces(name: str, x0: float, length: float, dash: bool = True) -> list:
+    """A raised bed, shoulder, ice rails, and center dashes. Local or world X."""
+    cx = x0 + length * 0.5
+    children = [
+        part(f"{name}Bed", (length, 1.6, LANE_W), (cx, -0.8, 0), GROUND, "SmoothPlastic"),
+        part(f"{name}Shoulder", (length, 0.7, LANE_W + 10), (cx, -1.85, 0), SHOULDER, "SmoothPlastic"),
+        glow(f"{name}RailL", (length, 0.7, 0.45), (cx, 0.48, LANE_HALF + 0.35), 0.02),
+        glow(f"{name}RailR", (length, 0.7, 0.45), (cx, 0.48, -(LANE_HALF + 0.35)), 0.02),
+    ]
+    if dash:
+        x = x0 + 3
+        while x < x0 + length - 2:
+            children.append(glow(f"{name}Dash", (2.6, 0.1, 0.42), (x + 1.3, 0.08, 0), 0.04))
+            x += 8
+    return children
+
+
+def lamp_post(name: str, x: float, z: float) -> list:
+    side = 1 if z >= 0 else -1
+    return [
+        part(f"{name}Pole", (0.45, 11, 0.45), (x, 5.5, z), DARK, "SmoothPlastic"),
+        glow(f"{name}Edge", (0.16, 11, 0.16), (x, 5.5, z + side * 0.28), 0.08, ICE_DIM),
+        glow(f"{name}Head", (1.4, 0.28, 1.4), (x, 11.1, z), 0.0),
+    ]
+
+
+def tower(name: str, x: float, z: float, w: float, d: float, h: float) -> list:
+    inner = -1 if z >= 0 else 1
+    body = part(f"{name}Body", (w, h, d), (x, h * 0.5, z), DARK, "SmoothPlastic")
+    kids = [body]
+    for sx in (-1, 1):
+        kids.append(glow(f"{name}Post", (0.3, h + 0.4, 0.3), (x + sx * w * 0.5, h * 0.5, z + inner * d * 0.5), 0.1, ICE_DIM))
+    strips = 3 if h > 40 else 2
+    for i in range(strips):
+        yy = h * (0.28 + 0.22 * i)
+        kids.append(glow(f"{name}Win", (w * 0.62, 0.22, 0.18), (x, yy, z + inner * (d * 0.5 + 0.08)), 0.12))
+    return kids
+
+
+FONT = {
+    "D": ["###.", "#..#", "#..#", "#..#", "###."],
+    "I": ["###", ".#.", ".#.", ".#.", "###"],
+    "N": ["#..#", "##.#", "#.##", "#..#", "#..#"],
+    "O": [".##.", "#..#", "#..#", "#..#", ".##."],
+    "R": ["###.", "#..#", "###.", "#.#.", "#..#"],
+    "U": ["#..#", "#..#", "#..#", "#..#", ".##."],
+    "E": ["####", "#...", "###.", "#...", "####"],
+    " ": ["..", "..", "..", "..", ".."],
+}
+
+
+def sign_glyphs(text: str, x: float, y: float, z_center: float, cell: float = 0.42) -> list:
+    """Block letters on the face toward -X. Text runs along +Z."""
+    rows = 5
+    glyphs = [FONT[ch] for ch in text]
+    width = sum(len(g[0]) * cell for g in glyphs) + cell * (len(glyphs) - 1) * 0.7
+    z = z_center - width * 0.5
+    children = []
+    for glyph in glyphs:
+        gw = len(glyph[0]) * cell
+        for row, line in enumerate(glyph):
+            for col, bit in enumerate(line):
+                if bit != "#":
+                    continue
+                children.append(
+                    glow(
+                        "Glyph",
+                        (0.28, cell * 0.82, cell * 0.82),
+                        (x, y + (rows - 1 - row) * cell, z + (col + 0.5) * cell),
+                        0.0,
+                    )
+                )
+        z += gw + cell * 0.7
+    return children
+
+
+def gate_model() -> dict:
+    children = []
+    for z in (LANE_HALF + 1.2, -(LANE_HALF + 1.2)):
+        children.append(part("Pillar", (1.6, 16, 1.6), (-4.2, 8, z), DARK, "SmoothPlastic"))
+        children.append(glow("PillarEdge", (0.28, 16.4, 0.28), (-4.2, 8, z), 0.05))
+    children.append(part("Beam", (1.8, 1.15, LANE_W + 4.5), (-4.2, 15.6, 0), DARK, "SmoothPlastic"))
+    children.append(glow("BeamEdge", (1.9, 0.18, LANE_W + 4.8), (-4.2, 16.2, 0), 0.02))
+    children.append(part("SignBoard", (0.35, 2.7, 16.5), (-5.15, 13.15, 0), (0.01, 0.012, 0.018), "SmoothPlastic"))
+    children.extend(sign_glyphs("DINO RUNNER", -5.4, 12.15, 0))
+    # Dark start pad. The old neon SpawnLocation read as a white tile.
+    children.append(part("StartPad", (14, 0.12, 12), (5.2, 0.06, 0), (0.04, 0.045, 0.06), "SmoothPlastic"))
+    children.append(glow("StartRimL", (14.2, 0.14, 0.28), (5.2, 0.14, 6), 0.05))
+    children.append(glow("StartRimR", (14.2, 0.14, 0.28), (5.2, 0.14, -6), 0.05))
+    children.append(glow("StartLine", (0.35, 0.12, LANE_W - 1), (1.2, 0.1, 0), 0.0))
+    spawn = part("StartSpawn", (8, 0.2, 6), (5.2, 0.02, 0), (0.05, 0.06, 0.08), "SmoothPlastic", 0.35)
+    spawn["className"] = "SpawnLocation"
+    spawn["properties"].update({
+        "Neutral": True,
+        "Duration": 0,
+        "Enabled": True,
+        "AllowTeamChangeOnTouch": False,
+    })
+    children.append(spawn)
+    light = part("KeyLight", (0.4, 0.4, 0.4), (2, 9, -12), (1, 1, 1), "SmoothPlastic", 1)
+    light["children"] = [{
+        "name": "Glow",
+        "className": "PointLight",
+        "properties": {
+            "Brightness": 2.4,
+            "Range": 42,
+            "Color": [0.72, 0.86, 1],
+            "Shadows": False,
+        },
+    }]
+    children.append(light)
+    return model(children, (-4, 8, 0))
+
+
+def runway_model() -> dict:
+    children = lane_pieces("Straight", -18, 210)
+    x = -8
+    while x <= 176:
+        children.extend(lamp_post("Post", x, LANE_HALF + 4.5))
+        children.extend(lamp_post("Post", x + 12, -(LANE_HALF + 4.5)))
+        x += 28
+    return model(children, (80, 0, 0))
+
+
+def preview_model(frames: dict[str, list[str]]) -> dict:
+    spots = (
+        ("cactusSmall0", 36, 0, 0),
+        ("cactusLarge0", 68, 0, -4.5),
+        ("cactusSmall2", 104, 0, 3.5),
+        ("bird1", 132, 4.6, -2),
+    )
+    children = []
+    for index, (sprite, x, y, z) in enumerate(spots):
+        node = obstacle_model(frames[sprite])
+        shift(node, x, y, z)
+        children.append({"name": f"Preview{index}", **node})
+    return model(children, (80, 0, 0))
 
 
 def segment_children() -> list:
-    half = SEG_WIDTH * 0.5
-    children = [
-        part("Ground", (SEG_LEN, 1.6, SEG_WIDTH), (SEG_LEN * 0.5, -0.8, 0), GROUND, "SmoothPlastic")
-    ]
-    z = -half + 6
-    while z <= half - 6 + 1e-6:
-        children.append(neon("GridLine", (SEG_LEN, 0.05, 0.08), (SEG_LEN * 0.5, 0.03, z), 0.42))
-        z += 8
-    x = 8
-    while x <= SEG_LEN - 1 + 1e-6:
-        children.append(neon("GridCross", (0.08, 0.05, SEG_WIDTH), (x, 0.035, 0), 0.62))
-        x += 8
-    children.append(neon("EdgeLeft", (SEG_LEN, 0.1, 0.14), (SEG_LEN * 0.5, 0.08, half - 1.4), 0.08))
-    children.append(neon("EdgeRight", (SEG_LEN, 0.1, 0.14), (SEG_LEN * 0.5, 0.08, -half + 1.4), 0.2))
-    x = 18
-    while x <= SEG_LEN + 1e-6:
-        children.append(neon("Pylon", (0.16, 18, 0.16), (x, 9, -half + 5), 0.18))
-        children.append(neon("PylonCap", (1.1, 0.12, 0.12), (x, 17.2, -half + 5), 0.28))
-        x += 32
-    for mote in ((22, 7, -28), (48, 12, -24), (74, 5.5, -31)):
-        children.append(neon("Mote", (0.55, 0.55, 0.55), mote, 0.1))
+    children = lane_pieces("Seg", 0, SEG_LEN)
+    for x in (16, 48, 80):
+        children.extend(lamp_post("Post", x, LANE_HALF + 4.5))
+    children.extend(tower("NearA", 28, 26, 8, 7, 24))
+    children.extend(tower("NearB", 70, -30, 10, 8, 32))
+    children.extend(tower("Mid", 50, 52, 14, 10, 48))
+    # Floating voxel junk that scrolls past with the lane.
+    for spec in ((18, 6.5, 18, 1.2), (44, 9, -20, 0.8), (78, 5.5, 22, 1.5), (60, 14, -36, 0.7)):
+        x, y, z, s = spec
+        children.append(part("Debris", (s, s, s), (x, y, z), DARK, "SmoothPlastic"))
+        children.append(glow("DebrisEdge", (s * 1.05, 0.12, 0.12), (x, y + s * 0.35, z), 0.05))
     return children
 
 
 def corner_children(sign: float) -> list:
-    """Bend at the origin. Incoming arm runs toward -X. Outgoing arm runs toward sign * Z."""
-    arm = 64
-    half = SEG_WIDTH * 0.5
-    out_center = sign * (half + arm * 0.5 + 0.25)
+    arm = 56
+    out_center = sign * (LANE_HALF + arm * 0.5 + 0.3)
     children = [
-        part("Incoming", (arm, 1.6, SEG_WIDTH), (-arm * 0.5, -0.8, 0), GROUND, "SmoothPlastic"),
-        part("Outgoing", (SEG_WIDTH, 1.6, arm), (0, -0.8, out_center), GROUND, "SmoothPlastic"),
+        part("Incoming", (arm, 1.6, LANE_W), (-arm * 0.5, -0.8, 0), GROUND, "SmoothPlastic"),
+        part("Outgoing", (LANE_W, 1.6, arm), (0, -0.8, out_center), GROUND, "SmoothPlastic"),
+        part("InShoulder", (arm, 0.7, LANE_W + 10), (-arm * 0.5, -1.85, 0), SHOULDER, "SmoothPlastic"),
+        part("OutShoulder", (LANE_W + 10, 0.7, arm), (0, -1.85, out_center), SHOULDER, "SmoothPlastic"),
     ]
-    children.append(neon("EdgeInLeft", (arm, 0.1, 0.14), (-arm * 0.5, 0.08, half - 1.4), 0.08))
-    children.append(neon("EdgeInRight", (arm, 0.1, 0.14), (-arm * 0.5, 0.08, -half + 1.4), 0.2))
-    # Outer rail of the outgoing arm (the far side from the incoming road).
-    outer = sign * (half + arm - 1.4)
-    children.append(neon("EdgeOut", (0.14, 0.1, arm), (sign * (half - 1.4), 0.08, out_center), 0.08))
-    children.append(neon("EdgeOutFar", (SEG_WIDTH, 0.1, 0.14), (0, 0.08, outer), 0.12))
-    z = -half + 10
-    while z <= half - 10:
-        children.append(neon("GridIn", (arm, 0.05, 0.08), (-arm * 0.5, 0.03, z), 0.45))
-        z += 12
-    x = -half + 10
-    while x <= half - 10:
-        children.append(neon("GridOut", (0.08, 0.05, arm), (x, 0.035, out_center), 0.5))
-        x += 12
-    children.append(neon("CornerPylon", (0.2, 16, 0.2), (-half + 6, 8, sign * (half - 6)), 0.15))
+    children.append(glow("RailInL", (arm, 0.7, 0.45), (-arm * 0.5, 0.48, LANE_HALF + 0.35)))
+    children.append(glow("RailInR", (arm, 0.7, 0.45), (-arm * 0.5, 0.48, -(LANE_HALF + 0.35))))
+    children.append(glow("RailOut", (0.45, 0.7, arm), (sign * (LANE_HALF + 0.35), 0.48, out_center)))
+    children.append(glow("RailOutFar", (LANE_W, 0.18, 0.4), (0, 0.2, sign * (LANE_HALF + arm - 0.4))))
+    children.extend(lamp_post("BendPost", -8, sign * (LANE_HALF + 4.5)))
     return children
 
 
@@ -284,73 +400,53 @@ def asteroid_children() -> list:
                 "SmoothPlastic",
             )
         )
-    children.append(highlight("SkyOutline", (1, 0.35, 0.16), 0.05))
+    children.append(highlight("SkyOutline", (1, 0.42, 0.22), 0.08))
     return children
 
 
-def stage_model(frames: dict[str, list[str]]) -> dict:
-    children = []
-    children.append(part("Floor", (120, 1.6, SEG_WIDTH), (52, -0.8, 0), GROUND, "SmoothPlastic"))
-    # Left turn at the end of the starting straight. Branch begins where the floor's +Z edge ends.
-    children.append(part("Branch", (SEG_WIDTH, 1.6, 72), (100, -0.8, 81.3), GROUND, "SmoothPlastic"))
-    half = SEG_WIDTH * 0.5
-    z = -half + 8
-    while z <= half - 8:
-        children.append(neon("GridLine", (120, 0.05, 0.08), (52, 0.03, z), 0.4))
-        z += 8
-    x = 8
-    while x <= 104:
-        children.append(neon("GridCross", (0.08, 0.05, SEG_WIDTH), (x, 0.035, 0), 0.6))
-        x += 8
-    children.append(neon("EdgeLeft", (120, 0.12, 0.16), (52, 0.1, half - 1.2), 0.05))
-    children.append(neon("EdgeRight", (120, 0.12, 0.16), (52, 0.1, -half + 1.2), 0.12))
-    children.append(neon("BranchEdge", (0.16, 0.12, 72), (100 + half - 1.2, 0.1, 81.3), 0.05))
-    children.append(neon("BranchEnd", (SEG_WIDTH, 0.12, 0.16), (100, 0.1, 81.3 + 36 - 1.2), 0.08))
-    for px in (24, 56, 88):
-        children.append(neon("Pylon", (0.18, 18, 0.18), (px, 9, -half + 5), 0.15))
-        children.append(neon("PylonCap", (1.2, 0.14, 0.14), (px, 17.4, -half + 5), 0.25))
-    children.append(neon("Mote", (0.6, 0.6, 0.6), (30, 8, -26), 0.08))
-    children.append(neon("Mote", (0.45, 0.45, 0.45), (70, 12, -22), 0.12))
-
-    # Flush pad under the dino, plus a bright rim so the start reads in edit mode.
-    children.append(part("StartPlatform", (16, 0.08, 14), (5.1, -0.02, 0), (0.02, 0.02, 0.03), "SmoothPlastic"))
-    children.append(neon("StartRimX", (16.4, 0.08, 0.12), (5.1, 0.1, 7), 0.02))
-    children.append(neon("StartRimX2", (16.4, 0.08, 0.12), (5.1, 0.1, -7), 0.02))
-    children.append(neon("StartRimZ", (0.12, 0.08, 14), (-2.9, 0.1, 0), 0.02))
-    children.append(neon("StartRimZ2", (0.12, 0.08, 14), (13.1, 0.1, 0), 0.02))
-
-    spawn = part("StartSpawn", (10, 0.28, 7), (5.1, 0.12, -12), (0.85, 0.9, 1), "Neon", 0.55)
-    spawn["className"] = "SpawnLocation"
-    spawn["properties"]["Neutral"] = True
-    spawn["properties"]["Duration"] = 0
-    spawn["properties"]["Enabled"] = True
-    spawn["properties"]["AllowTeamChangeOnTouch"] = False
-    children.append(spawn)
-
-    cactus = obstacle_model(frames["cactusSmall0"])
-    shift(cactus, 34, 0, 6)
-    cactus_node = {"name": "PreviewCactus", **cactus}
-    bird = obstacle_model(frames["bird1"])
-    shift(bird, 56, 4.8, -8)
-    bird_node = {"name": "PreviewBird", **bird}
-    children.append(cactus_node)
-    children.append(bird_node)
-
-    light = part("StageLight", (0.4, 0.4, 0.4), (6, 9, 8), (1, 1, 1), "SmoothPlastic", 1)
-    light["children"] = [
-        {
-            "name": "Glow",
-            "className": "PointLight",
-            "properties": {
-                "Brightness": 1.5,
-                "Range": 40,
-                "Color": [0.84, 0.9, 1],
-                "Shadows": False,
-            },
-        }
+def world_model() -> dict:
+    children = [
+        part("Void", (520, 1.2, 520), (40, -6, 0), (0.005, 0.006, 0.01), "SmoothPlastic"),
     ]
-    children.append(light)
-    return model(children, (8, 2, 0))
+    # Horizon and mountain silhouettes, two depths.
+    for z, height, shade in ((150, 22, DARK), (-158, 18, (0.012, 0.014, 0.02)), (210, 36, (0.01, 0.011, 0.016))):
+        children.append(part("Ridge", (280, height, 26), (70, height * 0.35, z), shade, "SmoothPlastic"))
+        children.append(glow("Horizon", (300, 0.35, 0.4), (70, height * 0.72, z), 0.15, ICE_DIM))
+    peaks = ((20, 150, 34, 16), (90, 168, 48, 22), (160, 146, 28, 14), (40, -150, 40, 18), (130, -170, 52, 20))
+    for x, z, w, h in peaks:
+        children.append(part("Peak", (w, h, 14), (x, h * 0.4, z), DARK, "SmoothPlastic"))
+    # Skyline rings. Near, mid, far.
+    near = ((24, 22, 9, 7, 26), (78, -24, 11, 8, 34), (140, 26, 8, 8, 22), (176, -28, 12, 7, 30))
+    mid = ((16, 48, 16, 12, 52), (96, -56, 18, 14, 64), (168, 54, 14, 11, 44))
+    far = ((40, 96, 22, 16, 88), (120, -102, 26, 18, 110), (190, 108, 20, 14, 76))
+    for index, (x, z, w, d, h) in enumerate(near + mid + far):
+        children.extend(tower(f"Tower{index}", x, z, w, d, h))
+    sun = part("Sun", (22, 22, 22), (150, 68, -78), ICE, "Neon", 0.18)
+    sun["properties"]["Shape"] = "Ball"
+    children.append(sun)
+    children.append(glow("SunRing", (0.5, 0.4, 34), (146, 84, -78), 0.25, ICE_DIM))
+    children.append(glow("SunRingB", (0.5, 0.4, 34), (146, 52, -78), 0.25, ICE_DIM))
+    children.append(glow("SunRingL", (0.5, 34, 0.4), (146, 68, -61), 0.25, ICE_DIM))
+    children.append(glow("SunRingR", (0.5, 34, 0.4), (146, 68, -95), 0.25, ICE_DIM))
+    debris = []
+    specs = (
+        (12, 7, 16, 1.3), (48, 11, -18, 0.9), (86, 6, 20, 1.6),
+        (110, 15, -22, 0.7), (150, 8, 18, 1.1), (30, 18, -40, 0.8),
+        (170, 12, 36, 1.4), (64, 22, 44, 0.6),
+    )
+    for x, y, z, s in specs:
+        debris.append(part("Chip", (s, s, s), (x, y, z), DARK, "SmoothPlastic"))
+        debris.append(glow("ChipEdge", (s * 1.1, 0.14, 0.14), (x, y, z), 0.04))
+    children.append({"name": "Debris", **model(debris, (80, 10, 0))})
+    return model(children, (80, 0, 0))
+
+
+def stage_model(frames: dict[str, list[str]]) -> dict:
+    return model([
+        {"name": "Runway", **runway_model()},
+        {"name": "Gate", **gate_model()},
+        {"name": "Preview", **preview_model(frames)},
+    ], (40, 4, 0))
 
 
 def write(path: Path, node: dict) -> None:
@@ -371,6 +467,7 @@ def main() -> None:
         shift(child, *ASTEROID_AT)
     write(OUT / "SkyAsteroid.model.json", sky)
     write(OUT / "Stage.model.json", stage_model(frames))
+    write(OUT / "World.model.json", world_model())
 
     for name in DINO_FRAMES:
         write(OUT / "Templates" / "Dino" / f"{name}.model.json", dino_model(frames[name], EYES.get(name)))

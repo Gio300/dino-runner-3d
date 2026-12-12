@@ -624,10 +624,10 @@
         "FillTransparency": 1,
         "OutlineColor": [
           1,
-          0.35,
-          0.16
+          0.42,
+          0.22
         ],
-        "OutlineTransparency": 0.05,
+        "OutlineTransparency": 0.08,
         "DepthMode": "Occluded"
       }
     }

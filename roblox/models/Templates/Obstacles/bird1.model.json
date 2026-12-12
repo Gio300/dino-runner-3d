@@ -30,13 +30,14 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth"
+        "BottomSurface": "Smooth",
+        "Transparency": 0.04
       }
     },
     {
@@ -68,9 +69,9 @@
           1
         ],
         "Color": [
-          0.02353,
-          0.02353,
-          0.03137
+          0.012,
+          0.014,
+          0.02
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -106,13 +107,14 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth"
+        "BottomSurface": "Smooth",
+        "Transparency": 0.04
       }
     },
     {
@@ -144,9 +146,9 @@
           1
         ],
         "Color": [
-          0.02353,
-          0.02353,
-          0.03137
+          0.012,
+          0.014,
+          0.02
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -182,13 +184,14 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth"
+        "BottomSurface": "Smooth",
+        "Transparency": 0.04
       }
     },
     {
@@ -220,9 +223,9 @@
           1
         ],
         "Color": [
-          0.02353,
-          0.02353,
-          0.03137
+          0.012,
+          0.014,
+          0.02
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -258,13 +261,14 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth"
+        "BottomSurface": "Smooth",
+        "Transparency": 0.04
       }
     },
     {
@@ -296,9 +300,9 @@
           1
         ],
         "Color": [
-          0.02353,
-          0.02353,
-          0.03137
+          0.012,
+          0.014,
+          0.02
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -334,13 +338,14 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth"
+        "BottomSurface": "Smooth",
+        "Transparency": 0.04
       }
     },
     {
@@ -372,9 +377,9 @@
           1
         ],
         "Color": [
-          0.02353,
-          0.02353,
-          0.03137
+          0.012,
+          0.014,
+          0.02
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -410,13 +415,14 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth"
+        "BottomSurface": "Smooth",
+        "Transparency": 0.04
       }
     },
     {
@@ -448,9 +454,9 @@
           1
         ],
         "Color": [
-          0.02353,
-          0.02353,
-          0.03137
+          0.012,
+          0.014,
+          0.02
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -486,13 +492,14 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth"
+        "BottomSurface": "Smooth",
+        "Transparency": 0.04
       }
     },
     {
@@ -524,9 +531,9 @@
           1
         ],
         "Color": [
-          0.02353,
-          0.02353,
-          0.03137
+          0.012,
+          0.014,
+          0.02
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -562,13 +569,14 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth"
+        "BottomSurface": "Smooth",
+        "Transparency": 0.04
       }
     },
     {
@@ -600,9 +608,9 @@
           1
         ],
         "Color": [
-          0.02353,
-          0.02353,
-          0.03137
+          0.012,
+          0.014,
+          0.02
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -638,13 +646,14 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth"
+        "BottomSurface": "Smooth",
+        "Transparency": 0.04
       }
     },
     {
@@ -676,9 +685,9 @@
           1
         ],
         "Color": [
-          0.02353,
-          0.02353,
-          0.03137
+          0.012,
+          0.014,
+          0.02
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -714,13 +723,14 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth"
+        "BottomSurface": "Smooth",
+        "Transparency": 0.04
       }
     },
     {
@@ -752,9 +762,9 @@
           1
         ],
         "Color": [
-          0.02353,
-          0.02353,
-          0.03137
+          0.012,
+          0.014,
+          0.02
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -790,13 +800,14 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth"
+        "BottomSurface": "Smooth",
+        "Transparency": 0.04
       }
     },
     {
@@ -828,9 +839,9 @@
           1
         ],
         "Color": [
-          0.02353,
-          0.02353,
-          0.03137
+          0.012,
+          0.014,
+          0.02
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -866,13 +877,14 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth"
+        "BottomSurface": "Smooth",
+        "Transparency": 0.04
       }
     },
     {
@@ -904,9 +916,9 @@
           1
         ],
         "Color": [
-          0.02353,
-          0.02353,
-          0.03137
+          0.012,
+          0.014,
+          0.02
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -942,13 +954,14 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth"
+        "BottomSurface": "Smooth",
+        "Transparency": 0.04
       }
     },
     {
@@ -980,9 +993,9 @@
           1
         ],
         "Color": [
-          0.02353,
-          0.02353,
-          0.03137
+          0.012,
+          0.014,
+          0.02
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -1018,13 +1031,14 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth"
+        "BottomSurface": "Smooth",
+        "Transparency": 0.04
       }
     },
     {
@@ -1056,9 +1070,9 @@
           1
         ],
         "Color": [
-          0.02353,
-          0.02353,
-          0.03137
+          0.012,
+          0.014,
+          0.02
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",
@@ -1094,13 +1108,14 @@
           1
         ],
         "Color": [
-          0.92549,
-          0.95686,
+          0.55,
+          0.86,
           1.0
         ],
         "Material": "Neon",
         "TopSurface": "Smooth",
-        "BottomSurface": "Smooth"
+        "BottomSurface": "Smooth",
+        "Transparency": 0.04
       }
     },
     {
@@ -1132,9 +1147,9 @@
           1
         ],
         "Color": [
-          0.02353,
-          0.02353,
-          0.03137
+          0.012,
+          0.014,
+          0.02
         ],
         "Material": "SmoothPlastic",
         "TopSurface": "Smooth",

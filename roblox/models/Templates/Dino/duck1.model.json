@@ -8747,11 +8747,11 @@
       "properties": {
         "FillTransparency": 1,
         "OutlineColor": [
-          1,
-          1,
+          0.72,
+          0.88,
           1
         ],
-        "OutlineTransparency": 0.18,
+        "OutlineTransparency": 0.4,
         "DepthMode": "Occluded"
       }
     }

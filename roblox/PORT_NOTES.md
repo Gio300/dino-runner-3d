@@ -22,18 +22,21 @@ Web source: `main` at build id `4995211` (`js/config.js`, `js/heading.js`, `js/v
 
 Visible while `rojo serve` is connected, before Play:
 
-- `Workspace.Stage`: black floor, white neon grid and edges, a left-hand bend, the start pad, `StartSpawn`, a cactus, and a low bird.
-- `Workspace.Dino`: the stand-pose gray voxel T-rex with a white `Highlight`.
-- `Workspace.SkyAsteroid`: the giant asteroid, placed up and ahead of the start.
-- `Lighting`: ambient `(0.42, 0.42, 0.48)`, outdoor ambient `(0.3, 0.3, 0.36)`, brightness `1`, `DinoBloom`, a light `DinoAtmosphere` (density `0.06`, haze `0`), `DinoGrade`, and `DinoSky` (stars, no sun or moon). There is no Workspace Camera. To frame the start in edit mode, paste this in the command bar: `workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(-16, 13, -30), Vector3.new(14, 3, 2))`.
-- `ReplicatedStorage.Templates`: every dino frame, cactus, bird, straight segment, `CornerLeft`, `CornerRight`, and the asteroid. These sit in the Explorer, not in the 3D view, until Play clones them.
+- `Workspace.Stage.Runway`: a raised lane with ice-blue edge rails, center dashes, and lamp posts. Not a flat full-width grid.
+- `Workspace.Stage.Gate`: an arch at the spawn, a part-built `DINO RUNNER` sign, a dark start pad, and `StartSpawn`. The old bright square was the neon SpawnLocation; it is a dark pad now.
+- `Workspace.Stage.Preview`: dark voxel cacti and one bird, outlined in ice neon, sitting on the lane ahead of the dino.
+- `Workspace.World`: black skyline towers with neon edges and window strips, mountain ridges, a horizon line, a neon sun disc, and floating debris.
+- `Workspace.Dino`: the original gray voxel T-rex, unchanged, with a soft ice rim light.
+- `Workspace.SkyAsteroid`: the giant asteroid, up and ahead of the start.
+- Lighting: ambient `(0.3, 0.32, 0.38)`, brightness `2`, bloom that favors neon, a light blue atmosphere, and fog from 110 to 460 so the far skyline drops away. There is no Workspace Camera. To frame the start, paste this in the command bar: `workspace.CurrentCamera.CFrame = CFrame.lookAt(Vector3.new(-16, 13, -30), Vector3.new(14, 3, 2))`.
 
 Only after Play:
 
-- The scrolling track (clones of `Segment`), corner models dropped where you actually turn, and spawned obstacles.
-- Run, duck, and blink frame swaps, the wind trail, hit and land particles, and the chase camera.
-- The handheld HUD.
-- The edit-mode stage, dino, and asteroid are hidden on your client (`LocalTransparencyModifier`) so they do not z-fight the clones. Stopping Play brings them back. Each client clones its own copy, so two players do not share one dino.
+- The scrolling lane (clones of `Segment`, same bed, rails, posts, and side towers) and a corner piece where you turn.
+- Spawned cacti and birds from the dark neon templates. The preview models are removed so they are not doubled.
+- The backdrop (`World`) stays with the runner and turns with the heading. Its edit-mode debris is removed because the segments carry their own.
+- The start gate stays where it was built. The runway bed under it is hidden so it does not z-fight the moving lane.
+- Run, duck, and blink frame swaps, the wind trail, particles, the chase camera, and the handheld HUD.
 
 ## Credits
 
