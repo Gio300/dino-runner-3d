@@ -9,13 +9,10 @@ local Workspace = game:GetService("Workspace")
 local PlaceSetup = {}
 
 local function wipeDefaultInstances()
-	for _, child in Lighting:GetChildren() do
-		if child:IsA("Sky") or child:IsA("Atmosphere") or child:IsA("SunRaysEffect") then
-			child:Destroy()
-		end
-	end
+	-- Stage, Dino, SkyAsteroid, and DinoSky are authored in the Rojo project
+	-- so they show up in edit mode. Only the stock baseplate is removed.
 	for _, child in Workspace:GetChildren() do
-		if child:IsA("SpawnLocation") or child.Name == "Baseplate" or child:IsA("Decal") then
+		if child.Name == "Baseplate" then
 			child:Destroy()
 		end
 	end
@@ -33,8 +30,8 @@ local function applyLighting()
 	Lighting.EnvironmentSpecularScale = 0
 	Lighting.GlobalShadows = false
 	Lighting.FogColor = Color3.new(0, 0, 0)
-	Lighting.FogStart = 220
-	Lighting.FogEnd = 900
+	Lighting.FogStart = 360
+	Lighting.FogEnd = 1100
 	pcall(function()
 		Lighting.Technology = Enum.Technology.ShadowMap
 	end)

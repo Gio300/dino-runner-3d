@@ -4,7 +4,7 @@ A 3D Roblox take on the current web build (cache id `4995211`). It is not an ava
 
 ## Play it
 
-**Fastest:** open `DinoRunner3D.rbxlx` in Roblox Studio and press **Play** (F5).
+**Fastest:** open `DinoRunner3D.rbxlx` in Roblox Studio. The edit viewport already shows the black start track, the gray voxel T-rex, and the asteroid in the sky. Press **Play** (F5) to run.
 
 You should see a gray voxel T-rex inside a handheld console frame, on a black track, with a title card. Press **Space** or the blue **JUMP** button (no keyboard required). The run starts. **A / Left** or a left swipe turns 90° left. **D / Right** turns right. **Down** or **DUCK** slides. **Shift** or **BOOST** speeds up. A full jump bar hops higher. Jump again in the air to flip. Four cactus hits end the run. **JUMP** on the game-over card restarts.
 
@@ -17,9 +17,9 @@ The place is also a Rojo 7 project (`default.project.json`). Rojo 7.7.1 is pinne
 1. Install [Rojo](https://rojo.space/docs/v7/getting-started/installation/) (aftman: `aftman install` inside this folder, or download the release) and the [Rojo Studio plugin](https://www.roblox.com/library/13916111004/Rojo-7).
 2. In this folder run `rojo serve`.
 3. In Studio, connect the plugin to `localhost:34872`.
-4. Press **Play**.
+4. The 3D view shows the stage as soon as the sync finishes. You do not have to press Play to see the track, the dino, or the asteroid. Press **Play** for the run.
 
-`rojo build default.project.json -o DinoRunner3D.rbxlx` rebuilds the place file from `src/`.
+`rojo build default.project.json -o DinoRunner3D.rbxlx` rebuilds the place file. `python3 tools/build_models.py` regenerates the `.model.json` files from `Sprites.luau`.
 
 ## Test on your phone before going public
 

@@ -17,6 +17,9 @@
         "SaveSettings": {
           "$className": "RemoteEvent"
         }
+      },
+      "Templates": {
+        "$path": "models/Templates"
       }
     },
     "ServerScriptService": {
@@ -48,8 +51,8 @@
         "EnvironmentSpecularScale": 0,
         "Technology": "ShadowMap",
         "FogColor": [0, 0, 0],
-        "FogStart": 220,
-        "FogEnd": 900
+        "FogStart": 360,
+        "FogEnd": 1100
       },
       "DinoBloom": {
         "$className": "BloomEffect",
@@ -79,6 +82,15 @@
           "Saturation": -0.12,
           "Enabled": true
         }
+      },
+      "DinoSky": {
+        "$className": "Sky",
+        "$properties": {
+          "CelestialBodiesShown": false,
+          "StarCount": 1400,
+          "SunAngularSize": 0,
+          "MoonAngularSize": 0
+        }
       }
     },
     "SoundService": {
@@ -90,6 +102,15 @@
       "$properties": {
         "StreamingEnabled": false,
         "Gravity": 196.2
+      },
+      "Stage": {
+        "$path": "models/Stage.model.json"
+      },
+      "Dino": {
+        "$path": "models/Dino.model.json"
+      },
+      "SkyAsteroid": {
+        "$path": "models/SkyAsteroid.model.json"
       }
     }
   }
