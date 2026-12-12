@@ -1,84 +1,46 @@
--- Pure runner simulation: speed curve, jump, duck, scoring, spawns, collision.
--- No Roblox services. Positions are plain numbers (x along the run, y up).
---
--- snapshot = sim:step(dt) also fires:
---   sim.presented(snapshot)
---   sim.cued(name)          "jump" | "score" | "die"  (only on the frame it happens)
---   sim.gameOver(score, highScore)
---   sim.phaseChanged(phase) "ready" | "running" | "dead"
+-- 3D grid runner. Same numbers as js/config.js, scaled into studs.
+-- No Roblox services. x/z are the ground plane, y is up.
 
 local Signal = require(script.Parent.Signal)
+local Heading = require(script.Parent.Heading)
 local Sprites = require(script.Parent.Sprites)
-
-export type ObstacleView = {
-	id: number,
-	sprite: string,
-	x: number,
-	y: number,
-}
-
-export type Snapshot = {
-	phase: string,
-	paused: boolean,
-	x: number,
-	y: number,
-	speed: number,
-	distance: number,
-	score: number,
-	highScore: number,
-	ducking: boolean,
-	grounded: boolean,
-	boosting: boolean,
-	slowing: boolean,
-	frame: string,
-	bob: number,
-	tilt: number,
-	shake: number,
-	flash: number,
-	obstacles: { ObstacleView },
-	cue: string?,
-}
-
-type Hit = { x0: number, y0: number, x1: number, y1: number }
-
-type Obstacle = {
-	id: number,
-	baseSprite: string,
-	flapSprite: string?,
-	frame: number,
-	anim: number,
-	x: number,
-	y: number,
-	width: number,
-	height: number,
-	hit: Hit,
-	family: string,
-}
-
-type Metrics = { width: number, height: number }
 
 local Sim = {}
 Sim.__index = Sim
 
-local function overlaps(a: Hit, b: Hit): boolean
-	return a.x0 < b.x1 and a.x1 > b.x0 and a.y0 < b.y1 and a.y1 > b.y0
+local function smooth(u: number): number
+	local x = math.clamp(u, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+local function overlaps(a, b): boolean
+	return a.minX < b.maxX and a.maxX > b.minX
+		and a.minY < b.maxY and a.maxY > b.minY
+		and a.minZ < b.maxZ and a.maxZ > b.minZ
 end
 
 function Sim.new(config)
 	local self = setmetatable({}, Sim)
 	self.config = config
+	self.scale = config.scale or 1
 	self.presented = Signal.new()
 	self.cued = Signal.new()
 	self.gameOver = Signal.new()
 	self.phaseChanged = Signal.new()
 	self._metrics = {}
 	self.highScore = 0
-	self._seed = config.seed
+	self._seed = config.seed or 1
+	self.turnHeld = 0
+	self._turnQueue = 0
 	self:_reset(false)
 	return self
 end
 
-function Sim:_metricsFor(name: string): Metrics
+function Sim:_s(n: number): number
+	return n * self.scale
+end
+
+function Sim:_metricsFor(name: string)
 	local cached = self._metrics[name]
 	if cached then
 		return cached
@@ -100,38 +62,56 @@ end
 
 function Sim:_reset(running: boolean)
 	local high = self.highScore or 0
+	local web = self.config.web
 	self.phase = if running then "running" else "ready"
 	self.x = 0
 	self.y = 0
+	self.z = 0
 	self.vy = 0
+	self.vx = 0
+	self.vz = 0
+	self.facing = 0
+	self.heading = 0
+	self.visualYaw = 0
+	self.turnFrom = 0
+	self.turnTo = 0
+	self.turnAge = web.turn.dur
+	self.turnPending = 0
+	self._turnQueue = 0
 	self.distance = 0
 	self.score = 0
 	self.highScore = high
 	self.grounded = true
+	self.coyote = web.physics.coyote
 	self.deadTime = 0
 	self.runTime = 0
-	self.idleTime = 0
 	self.legClock = 0
 	self.jumpBuffer = 0
+	self.hopCut = false
+	self.jumpHeld = false
 	self.flash = 0
-	self.tilt = 0
 	self.shake = 0
 	self.ducking = false
 	self.boosting = false
-	self.slowing = false
 	self.paused = false
-	self.obstacles = {} :: { Obstacle }
+	self.health = web.health.max
+	self.invuln = 0
+	self.regenWait = 0
+	self.regenAcc = 0
+	self.stamina = web.stamina.max
+	self.doubleUsed = false
+	self.flip = 0
+	self.power = 0
+	self.wasGrounded = true
+	self.obstacles = {}
 	self.nextId = 1
-	self.nextSpawnX = self.config.firstObstacleDistance
 	self._milestone = 0
 	self.cue = nil
+	self.intro = web.physics.intro
 end
 
 function Sim:setHighScore(score: number)
-	if typeof(score) ~= "number" then
-		return
-	end
-	if score > self.highScore then
+	if typeof(score) == "number" and score > self.highScore then
 		self.highScore = math.floor(score)
 	end
 end
@@ -144,12 +124,26 @@ function Sim:setDuck(down: boolean)
 	self.ducking = down
 end
 
+function Sim:setJumpHeld(down: boolean)
+	self.jumpHeld = down
+end
+
 function Sim:setBoost(down: boolean)
 	self.boosting = down
 end
 
-function Sim:setSlow(down: boolean)
-	self.slowing = down
+function Sim:setSlow(_down: boolean)
+end
+
+function Sim:setTurnHeld(dir: number)
+	self.turnHeld = if dir > 0 then 1 elseif dir < 0 then -1 else 0
+end
+
+function Sim:queueTurn(dir: number)
+	if dir == 0 then
+		return
+	end
+	self._turnQueue = if dir > 0 then 1 else -1
 end
 
 function Sim:jump()
@@ -160,7 +154,6 @@ function Sim:jump()
 		if self.deadTime >= self.config.restartDelay then
 			self:_reset(true)
 			self.phaseChanged:fire("running")
-			self.jumpBuffer = self.config.jumpBuffer
 		end
 		return
 	end
@@ -169,7 +162,7 @@ function Sim:jump()
 		self.phaseChanged:fire("running")
 	end
 	if self.phase == "running" then
-		self.jumpBuffer = self.config.jumpBuffer
+		self.jumpBuffer = self.config.web.physics.jumpBuffer
 	end
 end
 
@@ -178,306 +171,429 @@ function Sim:restartToReady()
 	self.phaseChanged:fire("ready")
 end
 
-function Sim:_isDucking(): boolean
-	return self.ducking and self.phase == "running"
+function Sim:_beginTurn(dir: number)
+	local d = if dir > 0 then 1 else -1
+	self.turnFrom = self.visualYaw
+	self.facing = Heading.wrap(self.facing + d)
+	self.turnTo = self.turnFrom + d * (math.pi / 2)
+	self.heading = Heading.yaw(self.facing)
+	self.turnAge = 0
+	self.turnPending = 0
 end
 
-function Sim:_speed(): number
-	local ramp = math.clamp(self.distance / self.config.rampDistance, 0, 1)
-	local speed = self.config.startSpeed + (self.config.maxSpeed - self.config.startSpeed) * ramp
-	if self.boosting then
-		speed *= self.config.boostMultiplier
-	elseif self.slowing then
-		speed *= self.config.slowMultiplier
-	end
-	return speed
-end
-
-function Sim:_dinoHit(): Hit
-	local ducking = self:_isDucking()
-	local metrics = self:_metricsFor(if ducking then "duck1" else "stand")
-	local frac = if ducking then self.config.hitbox.duck else self.config.hitbox.stand
-	return {
-		x0 = self.x + metrics.width * frac.x0,
-		x1 = self.x + metrics.width * frac.x1,
-		y0 = self.y + metrics.height * frac.y0,
-		y1 = self.y + metrics.height * frac.y1,
-	}
-end
-
-function Sim:_pickEntry()
-	local total = 0
-	for _, entry in self.config.catalog do
-		total += entry.weight
-	end
-	local roll = self:_rand() * total
-	local acc = 0
-	for _, entry in self.config.catalog do
-		acc += entry.weight
-		if roll <= acc then
-			return entry
-		end
-	end
-	return self.config.catalog[1]
-end
-
-function Sim:_spawnOne(x: number, entry): Obstacle
-	local metrics = self:_metricsFor(entry.sprite)
-	local y = 0
-	if entry.family == "bird" then
-		local stand = self:_metricsFor("stand")
-		local duck = self:_metricsFor("duck1")
-		local standTop = stand.height * self.config.hitbox.stand.y1
-		local duckTop = duck.height * self.config.hitbox.duck.y1
-		if entry.altitude == "high" then
-			y = standTop + self.config.birdHighClearance
+function Sim:_updateTurn(dt: number, web)
+	local queued = self._turnQueue
+	self._turnQueue = 0
+	if queued ~= 0 then
+		if self.turnAge < web.turn.dur then
+			self.turnPending = queued
 		else
-			y = duckTop + self.config.birdClearance
+			self:_beginTurn(queued)
 		end
 	end
-	local frac = if entry.family == "bird" then self.config.hitbox.bird else self.config.hitbox.cactus
-	local obstacle: Obstacle = {
-		id = self.nextId,
-		baseSprite = entry.sprite,
-		flapSprite = entry.flap,
-		frame = 0,
-		anim = self:_rand() * self.config.flapInterval,
-		x = x,
-		y = y,
-		width = metrics.width,
-		height = metrics.height,
-		family = entry.family,
-		hit = {
-			x0 = x + metrics.width * frac.x0,
-			x1 = x + metrics.width * frac.x1,
-			y0 = y + metrics.height * frac.y0,
-			y1 = y + metrics.height * frac.y1,
-		},
-	}
-	self.nextId += 1
-	table.insert(self.obstacles, obstacle)
-	return obstacle
-end
-
-function Sim:_spawnAhead(speed: number)
-	local lead = self.x + self.config.spawnLead
-	local guard = 0
-	while self.nextSpawnX < lead and guard < 8 do
-		guard += 1
-		local entry = self:_pickEntry()
-		local spawned = self:_spawnOne(self.nextSpawnX, entry)
-		local right = spawned.x + spawned.width
-		if entry.pairable and self:_rand() < self.config.pairChance then
-			local second = self:_spawnOne(right + self.config.pairSpacing, self.config.pairEntry)
-			right = second.x + second.width
+	if self.turnAge < web.turn.dur then
+		self.turnAge += dt
+		local u = smooth(self.turnAge / web.turn.dur)
+		self.visualYaw = self.turnFrom + (self.turnTo - self.turnFrom) * u
+		if self.turnAge >= web.turn.dur then
+			self.visualYaw = self.heading
+			local nextDir = if self.turnPending ~= 0 then self.turnPending else self.turnHeld
+			self.turnPending = 0
+			if nextDir ~= 0 then
+				self:_beginTurn(nextDir)
+			end
 		end
-		local ramp = math.clamp(self.distance / self.config.rampDistance, 0, 1)
-		local reaction = self.config.reactionStart + (self.config.reactionEnd - self.config.reactionStart) * ramp
-		local gap = math.max(self.config.minGap, speed * reaction) + self:_rand() * self.config.gapJitter
-		self.nextSpawnX = right + gap
+	else
+		self.visualYaw = self.heading
 	end
 end
 
-function Sim:_shiftHit(obstacle: Obstacle, dx: number)
-	obstacle.x += dx
-	obstacle.hit.x0 += dx
-	obstacle.hit.x1 += dx
-end
-
-function Sim:_die()
-	if self.phase ~= "running" then
-		return
+function Sim:_speed(web): number
+	local base = self:_s(web.physics.baseSpeed)
+	local maxSpeed = self:_s(web.physics.maxSpeed)
+	local boost = self:_s(web.physics.boostSpeed)
+	if self.intro > 0 then
+		local t = 1 - math.max(self.intro, 0) / web.physics.intro
+		local speed = base * math.max(0.15, t)
+		if self.boosting then
+			return math.max(speed, base * 1.15)
+		end
+		return speed
 	end
-	self.phase = "dead"
-	self.vy = 0
-	self.shake = 1
-	self.cue = "die"
-	self.deadTime = 0
-	if self.score > self.highScore then
-		self.highScore = self.score
+	if self.boosting then
+		return boost
 	end
-	self.phaseChanged:fire("dead")
-	self.gameOver:fire(self.score, self.highScore)
+	local ramp = math.clamp(self.distance / self:_s(420), 0, 1)
+	return base + (maxSpeed - base) * ramp
 end
 
 function Sim:_frame(): string
-	if self.phase ~= "running" then
+	if self.phase == "dead" then
 		return "stand"
 	end
-	if self:_isDucking() then
-		return if math.floor(self.legClock) % 2 == 0 then "duck1" else "duck2"
+	local ducking = self.ducking and self.phase == "running"
+	local step = math.floor(self.legClock) % 2
+	if ducking then
+		return if step == 0 then "duck1" else "duck2"
 	end
 	if not self.grounded then
 		return "stand"
 	end
-	return if math.floor(self.legClock) % 2 == 0 then "run1" else "run2"
+	if self.phase ~= "running" then
+		return "stand"
+	end
+	return if step == 0 then "run1" else "run2"
 end
 
-function Sim:_snapshot(speed: number): Snapshot
-	local views = {}
-	for index, obstacle in self.obstacles do
-		local sprite = obstacle.baseSprite
-		if obstacle.frame == 1 and obstacle.flapSprite then
-			sprite = obstacle.flapSprite
+function Sim:_dinoBox(speedYaw: number)
+	local name = if self.ducking then "duck1" else "stand"
+	local metrics = self:_metricsFor(name)
+	local hx = metrics.width * 0.22
+	local hy = metrics.height * (if self.ducking then 0.42 else 0.86)
+	local hz = self.config.voxel.depth * 0.55
+	local fx, fz = math.cos(speedYaw), math.sin(speedYaw)
+	local lx, lz = -fz, fx
+	local cx = self.x + fx * metrics.width * 0.45
+	local cz = self.z + fz * metrics.width * 0.45
+	local reach = math.abs(fx) * hx + math.abs(lx) * hz
+	local reachZ = math.abs(fz) * hx + math.abs(lz) * hz
+	return {
+		minX = cx - reach,
+		maxX = cx + reach,
+		minY = self.y,
+		maxY = self.y + hy,
+		minZ = cz - reachZ,
+		maxZ = cz + reachZ,
+	}
+end
+
+function Sim:_obstacleBox(obstacle)
+	local margin = if obstacle.family == "cactus" then self:_s(self.config.web.cactusMargin) else self:_s(0.12)
+	local hx = obstacle.width * (if obstacle.family == "cactus" then 0.28 else 0.42) + margin
+	local hz = self.config.voxel.depth * 0.55 + margin
+	return {
+		minX = obstacle.x - hx,
+		maxX = obstacle.x + hx,
+		minY = obstacle.y,
+		maxY = obstacle.y + obstacle.height * (if obstacle.family == "bird" then 0.55 else 0.92),
+		minZ = obstacle.z - hz,
+		maxZ = obstacle.z + hz,
+	}
+end
+
+function Sim:_spawn(kind: string, ahead: number, lateral: number, altitude: number)
+	local fx, fz = Heading.forward(self.facing)
+	local lx, lz = Heading.left(self.facing)
+	local sprite = if kind == "wide" then "cactusLarge0" elseif kind == "bird" then "bird1" else "cactusSmall0"
+	local metrics = self:_metricsFor(sprite)
+	local obstacle = {
+		id = self.nextId,
+		sprite = sprite,
+		x = self.x + fx * ahead + lx * lateral,
+		z = self.z + fz * ahead + lz * lateral,
+		y = altitude,
+		width = metrics.width,
+		height = metrics.height,
+		family = if kind == "bird" then "bird" else "cactus",
+		yaw = self.heading,
+	}
+	self.nextId += 1
+	table.insert(self.obstacles, obstacle)
+end
+
+function Sim:_fillSpawns(speed: number)
+	local lead = self:_s(56)
+	local fx, fz = Heading.forward(self.facing)
+	local nearest = lead
+	for _, obstacle in self.obstacles do
+		local fwd = (obstacle.x - self.x) * fx + (obstacle.z - self.z) * fz
+		if fwd > 0 and fwd < nearest then
+			nearest = fwd
 		end
-		views[index] = {
+	end
+	local cursor = self:_s(16)
+	local made = 0
+	while cursor < lead and made < 2 do
+		if nearest < cursor + self:_s(10) then
+			cursor = math.max(cursor, nearest + self:_s(8))
+			nearest = lead
+		else
+			local roll = self:_rand()
+			local kind = "cactus"
+			local altitude = 0
+			if self.distance > self:_s(40) and roll > 0.82 then
+				kind = "bird"
+				-- Web pterodactyl heights. The low one overlaps a standing
+				-- dino and clears a duck. The high one clears a standing dino
+				-- and only connects while jumping.
+				altitude = self:_s(if roll > 0.92 then 3.15 else 1.55)
+			elseif roll > 0.55 then
+				kind = "wide"
+			end
+			local lateral = (self:_rand() - 0.5) * self:_s(4.2)
+			if self:_rand() > 0.65 then
+				lateral = (if self:_rand() < 0.5 then -1 else 1) * self:_s(2.4 + self:_rand() * 1.6)
+			end
+			self:_spawn(kind, cursor, lateral, altitude)
+			cursor += self:_s(12 + self:_rand() * 8)
+			made += 1
+		end
+	end
+	local _ = speed
+end
+
+function Sim:_hurt()
+	local web = self.config.web
+	if self.invuln > 0 or self.phase ~= "running" then
+		return
+	end
+	self.health -= 1
+	self.invuln = web.health.invuln
+	self.regenWait = 0
+	self.regenAcc = 0
+	self.shake = 0.45
+	self.cue = "hurt"
+	if self.health <= 0 then
+		self:_die()
+	end
+end
+
+function Sim:_die()
+	if self.phase == "dead" then
+		return
+	end
+	self.phase = "dead"
+	self.vy = 0
+	self.vx = 0
+	self.vz = 0
+	self.deadTime = 0
+	self.shake = 0.8
+	self.cue = "die"
+	self.phaseChanged:fire("dead")
+	self.cued:fire("die")
+	self.gameOver:fire(self.score, self.highScore)
+end
+
+function Sim:_snapshot(speed: number)
+	local views = {}
+	for _, obstacle in self.obstacles do
+		table.insert(views, {
 			id = obstacle.id,
-			sprite = sprite,
+			sprite = obstacle.sprite,
 			x = obstacle.x,
 			y = obstacle.y,
-		}
+			z = obstacle.z,
+			yaw = obstacle.yaw,
+		})
 	end
-	local ducking = self:_isDucking()
-	local bob = 0
-	if self.phase == "running" and self.grounded and not ducking then
-		bob = math.abs(math.sin(self.runTime * self.config.bobFrequency * math.pi * 2)) * self.config.bobAmplitude
-	elseif self.phase == "ready" then
-		bob = math.abs(math.sin(self.idleTime * 2.2)) * 0.08
-	end
+	local fx, fz = Heading.forward(self.facing)
 	return {
 		phase = self.phase,
 		paused = self.paused,
 		x = self.x,
 		y = self.y,
+		z = self.z,
+		vx = self.vx,
+		vz = self.vz,
+		facing = self.facing,
+		heading = self.heading,
+		visualYaw = self.visualYaw,
+		forwardX = fx,
+		forwardZ = fz,
 		speed = speed,
 		distance = self.distance,
 		score = self.score,
 		highScore = self.highScore,
-		ducking = ducking,
+		ducking = self.ducking and self.phase == "running",
 		grounded = self.grounded,
-		boosting = self.boosting and self.phase == "running",
-		slowing = self.slowing and self.phase == "running" and not self.boosting,
+		boosting = self.boosting,
+		slowing = false,
 		frame = self:_frame(),
-		bob = bob,
-		tilt = self.tilt,
+		bob = 0,
+		tilt = 0,
 		shake = self.shake,
 		flash = self.flash,
+		flip = self.flip,
+		health = self.health,
+		healthMax = self.config.web.health.max,
+		stamina = self.stamina,
+		staminaMax = self.config.web.stamina.max,
+		power = self.power,
+		blink = self.invuln > 0 and math.floor(self.invuln * 14) % 2 == 0,
+		turning = self.turnAge < self.config.web.turn.dur,
 		obstacles = views,
 		cue = self.cue,
 	}
 end
 
-function Sim:step(dt: number): Snapshot
+function Sim:step(dt: number)
 	self.cue = nil
-	if self.paused then
-		local snap = self:_snapshot(0)
-		self.presented:fire(snap)
-		return snap
+	dt = math.clamp(dt, 0, 0.05)
+	if self.paused or self.phase == "ready" then
+		return self:_snapshot(0)
+	end
+	if self.phase == "dead" then
+		self.deadTime += dt
+		self.shake = math.max(0, self.shake - dt * 1.4)
+		return self:_snapshot(0)
 	end
 
-	self.idleTime += dt
-	self.flash = math.max(0, self.flash - dt * 4)
+	local web = self.config.web
+	if self.intro > 0 then
+		self.intro -= dt
+	end
+	local speed = self:_speed(web)
+	self:_updateTurn(dt, web)
 
-	if self.phase == "running" then
-		local speed = self:_speed()
-		self.runTime += dt
-		local rate = if self:_isDucking() then self.config.duckRate else self.config.legRate
-		self.legClock += dt * rate * (speed / self.config.startSpeed)
+	if self.jumpBuffer > 0 then
+		self.jumpBuffer -= dt
+	else
+		self.jumpBuffer = 0
+	end
 
-		if self.jumpBuffer > 0 then
-			self.jumpBuffer -= dt
-			if self.grounded then
-				self.vy = self.config.jumpVelocity
-				self.grounded = false
-				self.y = 0.01
-				self.jumpBuffer = 0
-				self.cue = "jump"
+	local wantJump = self.jumpBuffer > 0
+	local grounded = self.grounded or self.coyote > 0
+	if wantJump and grounded and self.stamina >= web.stamina.min then
+		local power = self.stamina >= web.stamina.max - 0.001
+		self.stamina = math.max(0, self.stamina - web.stamina.jumpCost)
+		self.doubleUsed = false
+		self.power = if power then 0.42 else 0
+		self.vy = self:_s(web.physics.jumpV * (if power then web.stamina.powerMul else 1))
+		self.y += self:_s(0.01)
+		self.grounded = false
+		self.coyote = 0
+		self.jumpBuffer = 0
+		self.hopCut = false
+		self.cue = "jump"
+		self.cued:fire("jump")
+	elseif wantJump and not self.grounded and self.coyote <= 0 and not self.doubleUsed and self.stamina >= web.stamina.min then
+		self.stamina = math.max(0, self.stamina - web.stamina.doubleCost)
+		self.doubleUsed = true
+		self.flip = 0.0001
+		self.vy = math.max(self.vy, 0) * 0.35 + self:_s(web.physics.jumpV * 0.92)
+		self.jumpBuffer = 0
+		self.hopCut = true
+		self.cue = "jump"
+		self.cued:fire("jump")
+	end
+
+	local gravity = self:_s(web.physics.gravity)
+	if not self.grounded and self.ducking then
+		gravity *= web.physics.fastFall
+	end
+	self.vy -= gravity * dt
+	self.y += self.vy * dt
+	local landed = false
+	if self.y <= 0 then
+		if not self.wasGrounded then
+			landed = true
+		end
+		self.y = 0
+		self.vy = 0
+		self.grounded = true
+	else
+		self.grounded = false
+	end
+	if landed then
+		self.cue = self.cue or "land"
+	end
+	if not self.jumpHeld and self.vy > 0 and not self.hopCut and not self.boosting and not self.grounded then
+		self.vy *= web.physics.shortHop
+		self.hopCut = true
+	end
+
+	if self.grounded then
+		self.coyote = web.physics.coyote
+		self.doubleUsed = false
+		self.stamina = math.min(web.stamina.max, self.stamina + web.stamina.regen * dt)
+		self.regenWait += dt
+		if self.health < web.health.max and self.regenWait >= web.health.regenDelay then
+			self.regenAcc += dt
+			if self.regenAcc >= web.health.regenEvery then
+				self.health += 1
+				self.regenAcc = 0
 			end
 		end
+	else
+		self.coyote -= dt
+	end
+	self.wasGrounded = self.grounded
 
-		local gravity = self.config.gravity
-		if not self.grounded and self:_isDucking() then
-			gravity *= self.config.fastFallMultiplier
+	if self.invuln > 0 then
+		self.invuln = math.max(0, self.invuln - dt)
+	end
+	if self.power > 0 then
+		self.power = math.max(0, self.power - dt)
+	end
+	if self.flip > 0 then
+		self.flip += dt / web.flip.dur
+		if self.flip >= 1 then
+			self.flip = 0
 		end
-		self.vy -= gravity * dt
-		self.y += self.vy * dt
-		if self.y <= 0 then
-			self.y = 0
-			self.vy = 0
-			self.grounded = true
-		end
+	end
 
-		self.x += speed * dt
-		self.distance += speed * dt
+	local fx, fz = Heading.forward(self.facing)
+	self.vx = fx * speed
+	self.vz = fz * speed
+	self.x += self.vx * dt
+	self.z += self.vz * dt
+	self.distance += speed * dt
+	self.runTime += dt
+	self.legClock += dt * (8 + speed / self.scale * 0.35)
 
-		local score = math.floor(self.distance * self.config.scorePerStud)
-		if score ~= self.score then
-			self.score = score
-			if score > self.highScore then
-				self.highScore = score
-			end
-			local milestone = math.floor(score / 100)
-			if milestone > self._milestone and score >= 100 then
-				self._milestone = milestone
+	local score = math.floor(self.distance * web.physics.scoreRate / self.scale)
+	if score ~= self.score then
+		if math.floor(score / 100) > self._milestone then
+			self._milestone = math.floor(score / 100)
+			if self._milestone > 0 then
+				self.cue = "score"
+				self.cued:fire("score")
 				self.flash = 1
-				if self.cue == nil then
-					self.cue = "score"
-				end
 			end
 		end
-
-		self:_spawnAhead(speed)
-
-		local keep = {}
-		for _, obstacle in self.obstacles do
-			if obstacle.flapSprite then
-				obstacle.anim += dt
-				if obstacle.anim >= self.config.flapInterval then
-					obstacle.anim = 0
-					obstacle.frame = 1 - obstacle.frame
-				end
-			end
-			if obstacle.x + obstacle.width >= self.x - self.config.despawnBehind then
-				table.insert(keep, obstacle)
-			end
+		self.score = score
+		if score > self.highScore then
+			self.highScore = score
 		end
-		self.obstacles = keep
+	end
 
-		local body = self:_dinoHit()
-		-- Sweep the horizontal move so a fast frame cannot skip a thin cactus.
-		local swept: Hit = {
-			x0 = body.x0 - speed * dt,
-			x1 = body.x1,
-			y0 = body.y0,
-			y1 = body.y1,
-		}
-		for _, obstacle in self.obstacles do
-			if overlaps(swept, obstacle.hit) then
-				self:_die()
+	self:_fillSpawns(speed)
+	local box = self:_dinoBox(self.heading)
+	for _, obstacle in self.obstacles do
+		local hit = self:_obstacleBox(obstacle)
+		if overlaps(box, hit) then
+			self:_hurt()
+			if self.phase == "dead" then
 				break
 			end
 		end
+	end
 
-		if self.x > self.config.recenterAt then
-			local shift = -self.config.recenterAt * 0.5
-			self.x += shift
-			self.nextSpawnX += shift
-			for _, obstacle in self.obstacles do
-				self:_shiftHit(obstacle, shift)
-			end
+	local keep = {}
+	for _, obstacle in self.obstacles do
+		local fwd = (obstacle.x - self.x) * fx + (obstacle.z - self.z) * fz
+		local dx = obstacle.x - self.x
+		local dz = obstacle.z - self.z
+		if fwd > self:_s(-20) and dx * dx + dz * dz < self:_s(80) * self:_s(80) then
+			table.insert(keep, obstacle)
 		end
+	end
+	self.obstacles = keep
 
-		local snap = self:_snapshot(if self.phase == "running" then speed else 0)
-		if snap.cue then
-			self.cued:fire(snap.cue)
-		end
-		self.presented:fire(snap)
-		return snap
+	self.flash = math.max(0, self.flash - dt * 2.4)
+	self.shake = math.max(0, self.shake - dt * 1.6)
+	if self.y < self:_s(-2) then
+		self.y = 0
+		self.vy = 0
+		self.grounded = true
 	end
 
-	if self.phase == "dead" then
-		self.deadTime += dt
-		local blend = math.clamp(self.deadTime / 0.22, 0, 1)
-		self.tilt = self.config.crashTilt * blend
-		self.shake = math.max(0, self.shake - dt * 3.2)
+	if self.cue == "hurt" then
+		self.cued:fire("hurt")
+	elseif self.cue == "land" then
+		self.cued:fire("land")
 	end
-
-	local snap = self:_snapshot(0)
-	if snap.cue then
-		self.cued:fire(snap.cue)
-	end
-	self.presented:fire(snap)
-	return snap
+	return self:_snapshot(speed)
 end
 
 return Sim

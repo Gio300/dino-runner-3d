@@ -24,7 +24,10 @@
     },
     "StarterPlayer": {
       "$properties": {
-        "EnableMouseLockOption": false
+        "EnableMouseLockOption": false,
+        "CameraMode": "Classic",
+        "DevComputerMovementMode": "Scriptable",
+        "DevTouchMovementMode": "Scriptable"
       },
       "StarterPlayerScripts": {
         "$path": "src/client"
@@ -45,8 +48,8 @@
         "EnvironmentSpecularScale": 0,
         "Technology": "ShadowMap",
         "FogColor": [0, 0, 0],
-        "FogStart": 100,
-        "FogEnd": 240
+        "FogStart": 220,
+        "FogEnd": 900
       },
       "DinoBloom": {
         "$className": "BloomEffect",
@@ -55,6 +58,17 @@
           "Size": 22,
           "Threshold": 0.82,
           "Enabled": true
+        }
+      },
+      "DinoAtmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.28,
+          "Offset": 0.15,
+          "Color": [0, 0, 0],
+          "Decay": [0.16, 0.08, 0.06],
+          "Glare": 0,
+          "Haze": 1.2
         }
       },
       "DinoGrade": {

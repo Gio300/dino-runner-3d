@@ -32,6 +32,7 @@ local Bus = {
 	},
 	paused = false,
 	jumpQueued = false,
+	turnQueued = 0,
 	suppressJump = false,
 	holds = {},
 	presented = Signal.new(),
@@ -71,6 +72,19 @@ function Bus.consumeJump(): boolean
 	local queued = Bus.jumpQueued
 	Bus.jumpQueued = false
 	return queued
+end
+
+function Bus.queueTurn(dir: number)
+	if dir == 0 then
+		return
+	end
+	Bus.turnQueued = if dir > 0 then 1 else -1
+end
+
+function Bus.consumeTurn(): number
+	local dir = Bus.turnQueued
+	Bus.turnQueued = 0
+	return dir
 end
 
 return Bus
