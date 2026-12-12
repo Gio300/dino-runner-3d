@@ -240,7 +240,65 @@ function RenderAdapter.mount(config)
 
 	local camera = Workspace.CurrentCamera
 
+	local asteroid = basePart()
+	asteroid.Name = "SkyAsteroid"
+	asteroid.Material = Enum.Material.Neon
+	asteroid.Color = Color3.fromRGB(120, 32, 18)
+	asteroid.Size = Vector3.new(48, 40, 46) * (config.scale or 1) * 0.22
+	asteroid.Parent = folder
+	local asteroidOutline = Instance.new("SelectionBox")
+	asteroidOutline.Adornee = asteroid
+	asteroidOutline.Color3 = Color3.fromRGB(255, 90, 40)
+	asteroidOutline.LineThickness = 0.04
+	asteroidOutline.Parent = asteroid
+
+	local trailHost = basePart()
+	trailHost.Name = "TrailHost"
+	trailHost.Transparency = 1
+	trailHost.Size = Vector3.new(0.2, 0.2, 0.2)
+	trailHost.Parent = folder
+	local a0 = Instance.new("Attachment")
+	local a1 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0, 0.35, 0.25)
+	a1.Position = Vector3.new(0, 0.35, -0.25)
+	a0.Parent = trailHost
+	a1.Parent = trailHost
+	local trail = Instance.new("Trail")
+	trail.Name = "Wind"
+	trail.Attachment0 = a0
+	trail.Attachment1 = a1
+	trail.Color = ColorSequence.new(Color3.fromRGB(220, 255, 255), Color3.fromRGB(120, 210, 255))
+	trail.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.15),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	trail.Lifetime = 0.7
+	trail.MinLength = 0.05
+	trail.LightEmission = 0.8
+	trail.FaceCamera = true
+	trail.Parent = trailHost
+
+	local burstPart = basePart()
+	burstPart.Name = "Burst"
+	burstPart.Transparency = 1
+	burstPart.Size = Vector3.new(0.4, 0.4, 0.4)
+	burstPart.Parent = folder
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	emitter.Rate = 0
+	emitter.Lifetime = NumberRange.new(0.25, 0.45)
+	emitter.Speed = NumberRange.new(6, 14)
+	emitter.LightEmission = 0.6
+	emitter.Color = ColorSequence.new(Color3.fromRGB(230, 245, 255))
+	emitter.Size = NumberSequence.new(0.35, 0)
+	emitter.Parent = burstPart
+
 	return setmetatable({
+		asteroid = asteroid,
+		trailHost = trailHost,
+		trail = trail,
+		burstPart = burstPart,
+		emitter = emitter,
 		config = config,
 		folder = folder,
 		frames = frames,
@@ -274,14 +332,34 @@ function RenderAdapter:_poseDino(snap, model: Model)
 	local stride = self.config.voxel.stride
 	local width = #rows[1] * stride
 	local height = #rows * stride
-	local feet = CFrame.new(snap.x, snap.y + snap.bob, 0)
-	local pose = feet
-	if snap.tilt ~= 0 then
-		local center = Vector3.new(width * 0.55, height * 0.22, 0)
-		pose = feet * CFrame.new(center) * CFrame.Angles(0, 0, -snap.tilt) * CFrame.new(-center)
+	local yaw = snap.visualYaw or 0
+	local fx = math.cos(yaw)
+	local fz = math.sin(yaw)
+	local nose = Vector3.new(fx, 0, fz)
+	local up = Vector3.yAxis
+	local side = nose:Cross(up)
+	if side.Magnitude < 0.001 then
+		side = Vector3.xAxis
+	end
+	local feet = Vector3.new(snap.x, snap.y + (snap.bob or 0), snap.z or 0)
+	local pose = CFrame.fromMatrix(feet, nose, up, side)
+	local flip = snap.flip or 0
+	if flip > 0 then
+		local pivot = Vector3.new(width * 0.45, height * 0.35, 0)
+		pose = pose * CFrame.new(pivot) * CFrame.Angles(0, 0, -flip * math.pi * 2) * CFrame.new(-pivot)
 	end
 	place(self.frameOffsets[model.Name], pose)
-	self.bulb.CFrame = CFrame.new(snap.x + width * 0.5, snap.y + snap.bob + height * 0.42, 0.8)
+	local hidden = snap.blink == true
+	for _, item in self.frameOffsets[model.Name] do
+		item.part.Transparency = if hidden then 0.72 else 0
+	end
+	self.bulb.CFrame = CFrame.new(feet + nose * (width * 0.45) + Vector3.new(0, height * 0.4, 0))
+	if self.trailHost then
+		self.trailHost.CFrame = CFrame.new(feet - nose * (width * 0.15) + Vector3.new(0, height * 0.35, 0))
+		self.trail.Enabled = snap.phase == "running"
+		local hot = snap.boosting or (snap.power or 0) > 0
+		self.trail.WidthScale = NumberSequence.new(if hot then 1.4 else 0.7)
+	end
 end
 
 function RenderAdapter:_syncObstacles(snap)
@@ -305,7 +383,8 @@ function RenderAdapter:_syncObstacles(snap)
 			visual.offsets = capture(clone)
 			visual.sprite = obstacle.sprite
 		end
-		place(visual.offsets, CFrame.new(obstacle.x, obstacle.y, 0))
+		local yaw = obstacle.yaw or 0
+		place(visual.offsets, CFrame.new(obstacle.x, obstacle.y, obstacle.z or 0) * CFrame.Angles(0, -yaw, 0))
 	end
 	for id, visual in self.visuals do
 		if not alive[id] then
@@ -317,14 +396,25 @@ function RenderAdapter:_syncObstacles(snap)
 	end
 end
 
-function RenderAdapter:_syncWorld(dinoX: number)
-	local base = math.floor((dinoX - SEG_LEN * 2) / SEG_LEN) * SEG_LEN
+function RenderAdapter:_syncWorld(snap)
+	local fx = snap.forwardX or 1
+	local fz = snap.forwardZ or 0
+	local base = math.floor(((snap.x * fx + (snap.z or 0) * fz) - SEG_LEN * 2) / SEG_LEN) * SEG_LEN
+	local yaw = snap.visualYaw or 0
 	for index, segment in self.segments do
-		local x = base + (index - 1) * SEG_LEN
-		if segment.at ~= x then
-			place(segment.offsets, CFrame.new(x, 0, 0))
-			segment.at = x
+		local along = base + (index - 1) * SEG_LEN
+		local x = snap.x + fx * (along - (snap.x * fx + (snap.z or 0) * fz))
+		local z = (snap.z or 0) + fz * (along - (snap.x * fx + (snap.z or 0) * fz))
+		local key = string.format("%d:%d:%.2f", math.floor(x), math.floor(z), yaw)
+		if segment.at ~= key then
+			place(segment.offsets, CFrame.new(x, 0, z) * CFrame.Angles(0, -yaw, 0))
+			segment.at = key
 		end
+	end
+	if self.asteroid then
+		local dist = 175 * (self.config.scale or 1)
+		self.asteroid.CFrame = CFrame.new(snap.x + fx * dist * 0.82 + fz * dist * 0.42, 30 * (self.config.scale or 1) * 0.35, (snap.z or 0) + fz * dist * 0.82 - fx * dist * 0.42)
+			* CFrame.Angles(0.2, os.clock() * 0.15, 0.1)
 	end
 end
 
@@ -334,13 +424,26 @@ function RenderAdapter:_aimCamera(snap, view)
 	if not camera then
 		return
 	end
-	local cam = self.config.camera
-	local focus = Vector3.new(snap.x + cam.lookAhead, snap.y + snap.bob + cam.lookUp, 0)
-	local origin = focus + Vector3.new(cam.back, cam.up, cam.side)
+	local chase = self.config.web and self.config.web.chase
+	local scale = self.config.scale or 1
+	local yaw = snap.visualYaw or 0
+	local fx = math.cos(yaw)
+	local fz = math.sin(yaw)
+	local back = (if chase then chase.back else 8.2) * scale
+	local height = (if chase then chase.height else 3.35) * scale
+	local side = (if chase then chase.side else 2.6) * scale
+	local lookAhead = (if chase then chase.lookAhead else 8.4) * scale
+	local lookUp = (if chase then chase.lookHeight else 1.15) * scale
+	local focus = Vector3.new(snap.x + fx * lookAhead, snap.y + (snap.bob or 0) + lookUp, (snap.z or 0) + fz * lookAhead)
+	local origin = Vector3.new(
+		snap.x - fx * back + fz * side,
+		snap.y + height,
+		(snap.z or 0) - fz * back - fx * side
+	)
 	local cf = CFrame.lookAt(origin, focus)
 	local holeCenter = view.y + view.h * 0.5
 	local delta = 0.5 - holeCenter
-	local fov = cam.fov
+	local fov = if chase then chase.fov else 50
 	if snap.boosting then
 		fov += 3
 	elseif snap.slowing then
@@ -357,11 +460,23 @@ function RenderAdapter:_aimCamera(snap, view)
 	camera.CFrame = cf
 end
 
+function RenderAdapter:_burst(snap, kind: string)
+	if not self.burstPart or not self.emitter then
+		return
+	end
+	self.burstPart.CFrame = CFrame.new(snap.x, snap.y + 1.2, snap.z or 0)
+	self.emitter.Color = ColorSequence.new(if kind == "hurt" then Color3.fromRGB(255, 150, 140) else Color3.fromRGB(230, 245, 255))
+	self.emitter:Emit(if kind == "hurt" then 16 else 10)
+end
+
 function RenderAdapter:draw(snap, view)
 	local model = self:_showFrame(snap.frame)
 	self:_poseDino(snap, model)
 	self:_syncObstacles(snap)
-	self:_syncWorld(snap.x)
+	self:_syncWorld(snap)
+	if snap.cue == "hurt" or snap.cue == "land" then
+		self:_burst(snap, snap.cue)
+	end
 	self:_aimCamera(snap, view)
 end
 

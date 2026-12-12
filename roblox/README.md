@@ -1,12 +1,12 @@
 # Dino Runner 3D (Roblox)
 
-A 3D Roblox take on the Chrome offline dinosaur runner. It is not an avatar obby: there is no default character, the dino is a voxel model made of Parts, and the camera is a locked angled side view. The stage is a black digital track with white neon edges. This folder is a private draft. Nothing here publishes the game.
+A 3D Roblox take on the current web build (cache id `4995211`). It is not an avatar obby: there is no default character, the dino is the original gray voxel T-rex made of Parts, and the camera chases behind a 90° grid heading. The stage is a black track with white neon edges. This folder is a private draft. Nothing here publishes the game. See `PORT_NOTES.md` for what matches the web game and what is still open.
 
 ## Play it
 
 **Fastest:** open `DinoRunner3D.rbxlx` in Roblox Studio and press **Play** (F5).
 
-You should see a gray voxel T-rex inside a handheld console frame, on a black track. Press **Space** or the blue **JUMP** button. The run starts (the first press also hops). **Down** or the yellow **DUCK** button slides under pterodactyls. **Right** or the red **BOOST** button speeds up. Hitting a cactus or a low flyer ends the run. **Space** or **JUMP** again restarts after a short pause.
+You should see a gray voxel T-rex inside a handheld console frame, on a black track, with a title card. Press **Space** or the blue **JUMP** button (no keyboard required). The run starts. **A / Left** or a left swipe turns 90° left. **D / Right** turns right. **Down** or **DUCK** slides. **Shift** or **BOOST** speeds up. A full jump bar hops higher. Jump again in the air to flip. Four cactus hits end the run. **JUMP** on the game-over card restarts.
 
 High score and the screen settings are saved with a DataStore when the place is published and API access is on. In a plain Studio session the DataStore call fails safely (one warning in Output) and the score still works until you stop the playtest.
 
@@ -60,10 +60,11 @@ Keep it private until you deliberately release it. This project does not publish
 | Action | Keyboard | Gamepad | On-screen |
 | --- | --- | --- | --- |
 | Jump / start / restart | Space, Up, W, or click the view | A | Blue **JUMP**, D-pad up, or tap the screen |
-| Duck / slide | Down or S. In the air this fast-falls | B or D-pad down | Yellow **DUCK**, D-pad down, or swipe down |
-| Boost | Right, D, or Left Shift | R2, X, or D-pad right | Red **BOOST** or D-pad right |
-| Slow | Left or A | L2 or D-pad left | D-pad left |
+| Turn left / right | A, D, Left, Right | D-pad left / right | D-pad left / right, or swipe sideways |
+| Duck / slide | Down or S. In the air this fast-falls | B | Yellow **DUCK**, D-pad down, or swipe down |
+| Boost | Left Shift | R2 or X | Red **BOOST** |
 | Pause / settings | — | — | **PAUSE** or **OFF · ON** |
+| Sound | — | — | **SOUND** |
 
 Low pterodactyls are ducked. High ones are run under; jumping into them hurts. Cacti are jumped. Speed and score climb the longer you last. Every 100 points the screen flashes.
 

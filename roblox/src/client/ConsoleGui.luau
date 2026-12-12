@@ -122,11 +122,16 @@ function ConsoleGui.mount(parent: Instance, bus)
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 20
+	gui.ScreenOrientation = Enum.ScreenOrientation.Sensor
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	pcall(function()
 		gui.ScreenInsets = Enum.ScreenInsets.None
 	end)
 	gui.Parent = parent
+
+	local uiScale = Instance.new("UIScale")
+	uiScale.Name = "Fit"
+	uiScale.Parent = gui
 
 	local root = Instance.new("Frame")
 	root.Name = "Root"
@@ -237,6 +242,32 @@ function ConsoleGui.mount(parent: Instance, bus)
 	flash.Active = false
 
 	local score = label(hud, "HI 00000   00000", 2)
+	local function meter(name: string, y: number)
+		local frame = Instance.new("Frame")
+		frame.Name = name
+		frame.BackgroundColor3 = Color3.fromRGB(8, 8, 12)
+		frame.BackgroundTransparency = 0.25
+		frame.BorderSizePixel = 0
+		frame.AnchorPoint = Vector2.new(1, 0)
+		frame.Position = UDim2.new(1, -10, 0, y)
+		frame.Size = UDim2.fromOffset(120, 8)
+		frame.ZIndex = 5
+		frame.Parent = hud
+		local strokeUi = Instance.new("UIStroke")
+		strokeUi.Color = Color3.new(1, 1, 1)
+		strokeUi.Thickness = 1
+		strokeUi.Parent = frame
+		local fillBar = Instance.new("Frame")
+		fillBar.Name = "Fill"
+		fillBar.BackgroundColor3 = Color3.fromRGB(236, 250, 255)
+		fillBar.BorderSizePixel = 0
+		fillBar.Size = UDim2.fromScale(1, 1)
+		fillBar.ZIndex = 6
+		fillBar.Parent = frame
+		return fillBar
+	end
+	local healthFill = meter("Health", 28)
+	local staminaFill = meter("Stamina", 42)
 	score.FontFace = FONT_MONO
 	score.TextColor3 = Color3.new(1, 1, 1)
 	score.TextXAlignment = Enum.TextXAlignment.Right
@@ -410,14 +441,33 @@ function ConsoleGui.mount(parent: Instance, bus)
 		end)
 	end
 
-	bindTap(dpadUp, function()
-		bus.queueJump()
-	end)
+	local function bindJump(ui: TextButton, source: string)
+		ui.InputBegan:Connect(function(input)
+			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+			pressColor(ui, true)
+			bus.setHeld(source, "jump", true)
+			bus.queueJump()
+			suppressFor(0.18)
+		end)
+		ui.InputEnded:Connect(function(input)
+			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+			pressColor(ui, false)
+			bus.setHeld(source, "jump", false)
+		end)
+	end
+
+	bindJump(dpadUp, "pad-up")
+	bindJump(jumpBtn, "pad-jump")
 	bindHold(dpadDown, "duck")
-	bindHold(dpadLeft, "slow")
-	bindHold(dpadRight, "boost")
-	bindTap(jumpBtn, function()
-		bus.queueJump()
+	bindTap(dpadLeft, function()
+		bus.queueTurn(1)
+	end)
+	bindTap(dpadRight, function()
+		bus.queueTurn(-1)
 	end)
 	bindHold(duckBtn, "duck")
 	bindHold(boostBtn, "boost")
@@ -570,12 +620,16 @@ function ConsoleGui.mount(parent: Instance, bus)
 	end
 
 	local function layout()
-		local size = root.AbsoluteSize
-		local w = size.X
-		local h = size.Y
-		if w < 8 or h < 8 then
+		local cameraForScale = workspace.CurrentCamera
+		local viewport = if cameraForScale then cameraForScale.ViewportSize else root.AbsoluteSize
+		local rawW = viewport.X
+		local rawH = viewport.Y
+		if rawW < 8 or rawH < 8 then
 			return
 		end
+		uiScale.Scale = math.clamp(math.min(rawW, rawH) / 900, 0.78, 1.15)
+		local w = rawW / uiScale.Scale
+		local h = rawH / uiScale.Scale
 		local fullscreen = bus.prefs.fullscreen == true
 		local step = math.clamp(math.floor(bus.prefs.screenStep or 3), 1, 5)
 		local t = (step - 1) / 4
@@ -652,6 +706,10 @@ function ConsoleGui.mount(parent: Instance, bus)
 			end
 		end
 
+		place(hud, hole.x, hole.y, hole.w, hole.h)
+		local camera = workspace.CurrentCamera
+		local shortSide = if camera then math.min(camera.ViewportSize.X, camera.ViewportSize.Y) else math.min(w, h)
+		uiScale.Scale = math.clamp(shortSide / 800, 0.72, 1.15)
 		windowBtn.Visible = fullscreen
 		speaker.Visible = not fullscreen and not landscape
 		soundPill.Visible = (not fullscreen) or w >= 500
@@ -701,6 +759,13 @@ function ConsoleGui.mount(parent: Instance, bus)
 			score.Text = line
 			shownScore = line
 		end
+		local healthMax = snap.healthMax or 4
+		local staminaMax = snap.staminaMax or 1
+		healthFill.Size = UDim2.fromScale(math.clamp((snap.health or healthMax) / healthMax, 0, 1), 1)
+		staminaFill.Size = UDim2.fromScale(math.clamp((snap.stamina or staminaMax) / staminaMax, 0, 1), 1)
+		healthFill.BackgroundColor3 = if (snap.health or healthMax) <= 1
+			then Color3.fromRGB(255, 90, 110)
+			else Color3.fromRGB(236, 250, 255)
 		flash.BackgroundTransparency = 1 - (snap.flash or 0) * 0.32
 		local paused = snap.paused == true
 		if paused ~= shownPaused then
@@ -713,7 +778,7 @@ function ConsoleGui.mount(parent: Instance, bus)
 		banner.Visible = showBanner
 		if snap.phase == "dead" then
 			bannerTitle.Text = "GAME OVER"
-			bannerBody.Text = padScore(snap.score)
+			bannerBody.Text = padScore(snap.score) .. "\nHI " .. padScore(snap.highScore)
 			bannerHint.Text = "TAP JUMP TO RESTART"
 			bannerHint.TextTransparency = 0
 		elseif snap.phase == "ready" then

@@ -121,7 +121,15 @@ RunService:BindToRenderStep("DinoRunner", Enum.RenderPriority.Camera.Value + 1, 
 	sim:setPaused(Bus.paused)
 	sim:setDuck(Bus.isHeld("duck"))
 	sim:setBoost(Bus.isHeld("boost"))
-	sim:setSlow(Bus.isHeld("slow"))
+	sim:setJumpHeld(Bus.isHeld("jump"))
+	sim:setSlow(false)
+	local turnLeft = Bus.isHeld("turnLeft")
+	local turnRight = Bus.isHeld("turnRight")
+	sim:setTurnHeld(if turnLeft and not turnRight then 1 elseif turnRight and not turnLeft then -1 else 0)
+	local turn = Bus.consumeTurn()
+	if turn ~= 0 then
+		sim:queueTurn(turn)
+	end
 	local snap = sim:step(dt)
 	render:draw(snap, Bus.view)
 	Bus.presented:fire(snap)

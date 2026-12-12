@@ -33,8 +33,8 @@ local function applyLighting()
 	Lighting.EnvironmentSpecularScale = 0
 	Lighting.GlobalShadows = false
 	Lighting.FogColor = Color3.new(0, 0, 0)
-	Lighting.FogStart = 100
-	Lighting.FogEnd = 240
+	Lighting.FogStart = 220
+	Lighting.FogEnd = 900
 	pcall(function()
 		Lighting.Technology = Enum.Technology.ShadowMap
 	end)
@@ -45,6 +45,17 @@ local function applyLighting()
 		bloom.Size = 22
 		bloom.Threshold = 0.82
 		bloom.Parent = Lighting
+	end
+	if not Lighting:FindFirstChild("DinoAtmosphere") then
+		local atmosphere = Instance.new("Atmosphere")
+		atmosphere.Name = "DinoAtmosphere"
+		atmosphere.Density = 0.28
+		atmosphere.Offset = 0.15
+		atmosphere.Color = Color3.new(0, 0, 0)
+		atmosphere.Decay = Color3.fromRGB(40, 20, 16)
+		atmosphere.Glare = 0
+		atmosphere.Haze = 1.2
+		atmosphere.Parent = Lighting
 	end
 	if not Lighting:FindFirstChild("DinoGrade") then
 		local grade = Instance.new("ColorCorrectionEffect")

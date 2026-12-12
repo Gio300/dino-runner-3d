@@ -84,6 +84,34 @@ local Config = {
 	},
 
 	pairEntry = { sprite = "cactusSmall2", family = "cactus", weight = 0, pairable = false },
+
+	-- Same numbers as js/config.js. The voxel T-rex is the half-resolution
+	-- trace (22 rows at stride 0.46). The web sprite is 47 pixels at 0.07.
+	-- This ratio keeps jump height, run speed, and the chase camera in
+	-- proportion to that body. 0.46/0.07 would treat each half-res cube as a
+	-- full web pixel and make the hop floaty.
+	scale = (22 * 0.46) / (47 * 0.07),
+	web = {
+		physics = {
+			gravity = 30,
+			jumpV = 16.2,
+			shortHop = 0.82,
+			fastFall = 2.5,
+			baseSpeed = 8.6,
+			maxSpeed = 20,
+			boostSpeed = 27,
+			scoreRate = 2.4,
+			coyote = 0.1,
+			jumpBuffer = 0.12,
+			intro = 0.85,
+		},
+		turn = { dur = 0.2 },
+		health = { max = 4, invuln = 0.8, regenDelay = 3.5, regenEvery = 4 },
+		stamina = { max = 1, min = 0.08, regen = 0.34, jumpCost = 0.34, doubleCost = 0.3, powerMul = 1.42 },
+		flip = { dur = 0.46 },
+		cactusMargin = 0.04,
+		chase = { back = 8.2, height = 3.35, lookAhead = 8.4, lookHeight = 1.15, side = 2.6, fov = 50 },
+	},
 }
 
 return Config

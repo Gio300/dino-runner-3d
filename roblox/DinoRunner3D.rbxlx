@@ -16,8 +16,8 @@
         <G>0</G>
         <B>0</B>
       </Color3>
-      <float name="FogEnd">240</float>
-      <float name="FogStart">100</float>
+      <float name="FogEnd">900</float>
+      <float name="FogStart">220</float>
       <float name="GeographicLatitude">0</float>
       <bool name="GlobalShadows">false</bool>
       <Color3 name="OutdoorAmbient">
@@ -27,7 +27,26 @@
       </Color3>
       <token name="Technology">3</token>
     </Properties>
-    <Item class="BloomEffect" referent="1">
+    <Item class="Atmosphere" referent="1">
+      <Properties>
+        <string name="Name">DinoAtmosphere</string>
+        <Color3 name="Color">
+          <R>0</R>
+          <G>0</G>
+          <B>0</B>
+        </Color3>
+        <Color3 name="Decay">
+          <R>0.16</R>
+          <G>0.08</G>
+          <B>0.06</B>
+        </Color3>
+        <float name="Density">0.28</float>
+        <float name="Glare">0</float>
+        <float name="Haze">1.2</float>
+        <float name="Offset">0.15</float>
+      </Properties>
+    </Item>
+    <Item class="BloomEffect" referent="2">
       <Properties>
         <string name="Name">DinoBloom</string>
         <bool name="Enabled">true</bool>
@@ -36,7 +55,7 @@
         <float name="Threshold">0.82</float>
       </Properties>
     </Item>
-    <Item class="ColorCorrectionEffect" referent="2">
+    <Item class="ColorCorrectionEffect" referent="3">
       <Properties>
         <string name="Name">DinoGrade</string>
         <float name="Brightness">-0.02</float>
@@ -46,35 +65,35 @@
       </Properties>
     </Item>
   </Item>
-  <Item class="ReplicatedStorage" referent="3">
+  <Item class="ReplicatedStorage" referent="4">
     <Properties>
       <string name="Name">ReplicatedStorage</string>
     </Properties>
-    <Item class="Folder" referent="4">
+    <Item class="Folder" referent="5">
       <Properties>
         <string name="Name">Remotes</string>
       </Properties>
-      <Item class="RemoteFunction" referent="5">
+      <Item class="RemoteFunction" referent="6">
         <Properties>
           <string name="Name">GetProfile</string>
         </Properties>
       </Item>
-      <Item class="RemoteEvent" referent="6">
+      <Item class="RemoteEvent" referent="7">
         <Properties>
           <string name="Name">SaveSettings</string>
         </Properties>
       </Item>
-      <Item class="RemoteFunction" referent="7">
+      <Item class="RemoteFunction" referent="8">
         <Properties>
           <string name="Name">SubmitScore</string>
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="8">
+    <Item class="Folder" referent="9">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">Bus</string>
           <string name="Source"><![CDATA[-- Open wiring between the simulator, input, UI, audio, and save adapter.
@@ -111,6 +130,7 @@ local Bus = {
 	},
 	paused = false,
 	jumpQueued = false,
+	turnQueued = 0,
 	suppressJump = false,
 	holds = {},
 	presented = Signal.new(),
@@ -152,11 +172,24 @@ function Bus.consumeJump(): boolean
 	return queued
 end
 
+function Bus.queueTurn(dir: number)
+	if dir == 0 then
+		return
+	end
+	Bus.turnQueued = if dir > 0 then 1 else -1
+end
+
+function Bus.consumeTurn(): number
+	local dir = Bus.turnQueued
+	Bus.turnQueued = 0
+	return dir
+end
+
 return Bus
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Tuning knobs for Dino Runner 3D.
@@ -245,13 +278,639 @@ local Config = {
 	},
 
 	pairEntry = { sprite = "cactusSmall2", family = "cactus", weight = 0, pairable = false },
+
+	-- Same numbers as js/config.js. The voxel T-rex is the half-resolution
+	-- trace (22 rows at stride 0.46). The web sprite is 47 pixels at 0.07.
+	-- This ratio keeps jump height, run speed, and the chase camera in
+	-- proportion to that body. 0.46/0.07 would treat each half-res cube as a
+	-- full web pixel and make the hop floaty.
+	scale = (22 * 0.46) / (47 * 0.07),
+	web = {
+		physics = {
+			gravity = 30,
+			jumpV = 16.2,
+			shortHop = 0.82,
+			fastFall = 2.5,
+			baseSpeed = 8.6,
+			maxSpeed = 20,
+			boostSpeed = 27,
+			scoreRate = 2.4,
+			coyote = 0.1,
+			jumpBuffer = 0.12,
+			intro = 0.85,
+		},
+		turn = { dur = 0.2 },
+		health = { max = 4, invuln = 0.8, regenDelay = 3.5, regenEvery = 4 },
+		stamina = { max = 1, min = 0.08, regen = 0.34, jumpCost = 0.34, doubleCost = 0.3, powerMul = 1.42 },
+		flip = { dur = 0.46 },
+		cactusMargin = 0.04,
+		chase = { back = 8.2, height = 3.35, lookAhead = 8.4, lookHeight = 1.15, side = 2.6, fov = 50 },
+	},
 }
 
 return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
+        <Properties>
+          <string name="Name">Heading</string>
+          <string name="Source"><![CDATA[-- Grid heading. No Roblox services.
+-- Facing 0 runs toward world +X. Each step up is a left turn (+Z, -X, -Z).
+
+local Heading = {}
+
+function Heading.wrap(facing: number): number
+	return ((facing % 4) + 4) % 4
+end
+
+function Heading.forward(facing: number): (number, number)
+	local index = Heading.wrap(facing)
+	if index == 0 then
+		return 1, 0
+	elseif index == 1 then
+		return 0, 1
+	elseif index == 2 then
+		return -1, 0
+	end
+	return 0, -1
+end
+
+function Heading.left(facing: number): (number, number)
+	local fx, fz = Heading.forward(facing)
+	return -fz, fx
+end
+
+function Heading.yaw(facing: number): number
+	return Heading.wrap(facing) * (math.pi / 2)
+end
+
+return Heading
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="13">
+        <Properties>
+          <string name="Name">IntroStory</string>
+          <string name="Source"><![CDATA[-- Engine-neutral intro data, mirrored from js/story/intro.js.
+-- A Roblox client can require this module and drive the same timeline the web
+-- sequencer uses: pick the phase, lerp camera keys (a key with cut = true snaps),
+-- reveal caption characters, and show bubbles whose t has been reached.
+-- virus.states are named moods. eye.slant squashes the O into an angry eye.
+-- There are no brow lids. tint lerps the body from green to red.
+-- Rendering stays in the Roblox adapter; this file is only the story.
+
+local IntroStory = {
+	id = "intro",
+	version = 2,
+	duration = 30,
+	camera = {
+		{
+			t = 0,
+			pos = { -2.2, 1.58, 2.9 },
+			look = { 0.2, 1.02, 0.1 },
+		},
+		{
+			t = 2.6,
+			pos = { -1.75, 1.52, 2.5 },
+			look = { 0.05, 1.08, 0.06 },
+		},
+		{
+			t = 3.35,
+			pos = { 1.4, 1.05, 1.82 },
+			look = { -0.12, 1.16, 0.02 },
+		},
+		{
+			t = 5.75,
+			pos = { 1.02, 1, 1.55 },
+			look = { -0.02, 1.2, -0.04 },
+		},
+		{
+			t = 6.5,
+			pos = { 0.42, 1.95, 2.5 },
+			look = { 0, 1.22, -0.14 },
+		},
+		{
+			t = 9,
+			pos = { 0.12, 1.7, 2.2 },
+			look = { 0, 1.22, -0.08 },
+		},
+		{
+			t = 9.4,
+			pos = { 0, 0.92, 1.85 },
+			look = { 0, 0.9, -0.15 },
+		},
+		{
+			t = 11.2,
+			pos = { 0, 0.9, 0.52 },
+			look = { 0, 0.9, -0.35 },
+		},
+		{
+			t = 12,
+			pos = { 0, 0.9, 0.04 },
+			look = { 0, 0.9, -1 },
+		},
+		{
+			t = 12.05,
+			pos = { -6.4, 3.6, 10.6 },
+			look = { 0.35, 1.2, 1.5 },
+			cut = true,
+		},
+		{
+			t = 15.2,
+			pos = { -3.6, 2.8, 8.4 },
+			look = { 0.15, 1.25, 1.9 },
+		},
+		{
+			t = 18,
+			pos = { -1.4, 2.3, 7.4 },
+			look = { 0.1, 1.35, 1.6 },
+		},
+		{
+			t = 18.05,
+			pos = { 0.2, 0.85, 7.4 },
+			look = { 0, 13.2, -8 },
+			cut = true,
+		},
+		{
+			t = 21.2,
+			pos = { 0.45, 0.7, 7.8 },
+			look = { 0, 12.6, -8 },
+		},
+		{
+			t = 24,
+			pos = { -0.1, 1.15, 8.2 },
+			look = { 0.05, 11.8, -8 },
+		},
+		{
+			t = 24.05,
+			pos = { 16, 3.1, 15 },
+			look = { 48, 56, -176 },
+			cut = true,
+		},
+		{
+			t = 27.2,
+			pos = { 12, 3.6, 16 },
+			look = { 36, 42, -140 },
+		},
+		{
+			t = 29.6,
+			pos = { -6.6, 4.6, 12.8 },
+			look = { 4.2, 1.55, 2.1 },
+		},
+	},
+	phases = {
+		{
+			id = "desk",
+			t = 0,
+		},
+		{
+			id = "push",
+			t = 9,
+		},
+		{
+			id = "digital",
+			t = 12.05,
+		},
+		{
+			id = "omen",
+			t = 18,
+		},
+		{
+			id = "anger",
+			t = 21.2,
+		},
+		{
+			id = "asteroid",
+			t = 24,
+		},
+		{
+			id = "handoff",
+			t = 29.3,
+		},
+	},
+	beats = {
+		enter = 12.05,
+		hangout = 12.05,
+		omen = 18,
+		panic = 21.15,
+		asteroid = 24,
+		run = 26.5,
+	},
+	captions = {
+		{
+			t = 0.8,
+			dur = 7.8,
+			charsPerSec = 14,
+			text = "The owner is never here. They leave the computer running, and they just don't come back.",
+		},
+		{
+			t = 12.5,
+			dur = 5,
+			charsPerSec = 16,
+			text = "Inside the glass, the herd is hanging out. Nobody is watching.",
+		},
+		{
+			t = 18.4,
+			dur = 4.2,
+			charsPerSec = 15,
+			text = "The room above them goes quiet.",
+		},
+		{
+			t = 24.5,
+			dur = 4.6,
+			charsPerSec = 15,
+			text = "Far off, something enormous is coming. Run.",
+		},
+	},
+	actors = {
+		{
+			id = "skip",
+			style = "play",
+			home = { 0.5, 0, 0.3 },
+			player = true,
+		},
+		{
+			id = "pip",
+			style = "chat",
+			home = { -2.2, 0, 1.6 },
+		},
+		{
+			id = "moss",
+			style = "chat",
+			home = { 2.3, 0, 1.5 },
+		},
+		{
+			id = "nib",
+			style = "hop",
+			home = { -1.15, 0, 3.2 },
+		},
+		{
+			id = "dot",
+			style = "bob",
+			home = { 1.55, 0, 3.35 },
+		},
+		{
+			id = "zip",
+			style = "play",
+			home = { 0.15, 0, 4.7 },
+		},
+	},
+	bubbles = {
+		{
+			id = "h1",
+			speaker = "pip",
+			t = 12.9,
+			dur = 2.4,
+			text = "the owner left it on again",
+		},
+		{
+			id = "h2",
+			speaker = "moss",
+			t = 13.7,
+			dur = 2.2,
+			text = "quiet in here",
+		},
+		{
+			id = "h3",
+			speaker = "nib",
+			t = 14.8,
+			dur = 2.3,
+			text = "race you to the pylon",
+		},
+		{
+			id = "h4",
+			speaker = "zip",
+			t = 15.7,
+			dur = 2.1,
+			text = "I'm playing",
+		},
+		{
+			id = "h5",
+			speaker = "skip",
+			t = 16.6,
+			dur = 2,
+			text = "ha. nice grid.",
+		},
+		{
+			id = "b1",
+			speaker = "pip",
+			t = 21.35,
+			dur = 1.35,
+			text = "AAAH!",
+		},
+		{
+			id = "b2",
+			speaker = "moss",
+			t = 22.7,
+			dur = 1.45,
+			text = "not again!",
+		},
+		{
+			id = "b3",
+			speaker = "nib",
+			t = 23.15,
+			dur = 1.5,
+			text = "who unplugged the sky?!",
+		},
+		{
+			id = "b4",
+			speaker = "dot",
+			t = 24.15,
+			dur = 1.3,
+			text = "RUN!!",
+		},
+		{
+			id = "b5",
+			speaker = "zip",
+			t = 26.55,
+			dur = 1.3,
+			text = "AAAH!",
+		},
+		{
+			id = "v1",
+			speaker = "virus",
+			t = 21.7,
+			dur = 2.1,
+			glitch = true,
+			text = "FINALLY... AN UNATTENDED MACHINE.",
+		},
+		{
+			id = "v2",
+			speaker = "virus",
+			t = 24.55,
+			dur = 2.1,
+			glitch = true,
+			text = "I WILL CORRUPT EVERY BYTE.",
+		},
+		{
+			id = "v3",
+			speaker = "virus",
+			t = 27.1,
+			dur = 2.2,
+			glitch = true,
+			text = "THIS COMPUTER IS MINE. PREPARE FOR DELETION.",
+		},
+	},
+	virus = {
+		rest = { 0, 14.2, -8 },
+		seen = { 0, 12.1, -8 },
+		states = {
+			{
+				id = "hidden",
+				t = 0,
+				eye = {
+					intensity = 0,
+					pulse = 0,
+					squash = 1,
+					slant = 0,
+					flicker = false,
+				},
+				spin = 0,
+				shake = 0,
+				scalePulse = 0,
+				cracks = 0,
+			},
+			{
+				id = "ominous",
+				t = 18,
+				eye = {
+					intensity = 0.85,
+					pulse = 0.4,
+					squash = 1,
+					slant = 0,
+					flicker = false,
+				},
+				spin = 0.16,
+				shake = 0,
+				scalePulse = 0,
+				cracks = 0.45,
+			},
+			{
+				id = "angry",
+				t = 21.2,
+				eye = {
+					intensity = 2.3,
+					pulse = 0,
+					squash = 0.34,
+					slant = 0.7,
+					flicker = true,
+				},
+				spin = 0.04,
+				shake = 0.1,
+				scalePulse = 0.055,
+				cracks = 1,
+			},
+		},
+		tint = {
+			{
+				t = 0,
+				rgb = { 0.07, 0.62, 0.16 },
+			},
+			{
+				t = 20.6,
+				rgb = { 0.1, 0.72, 0.2 },
+			},
+			{
+				t = 21.55,
+				rgb = { 1, 0.07, 0.03 },
+			},
+			{
+				t = 30,
+				rgb = { 1, 0.04, 0.02 },
+			},
+		},
+	},
+	audio = {
+		bpm = 64,
+		loopBeats = 8,
+		bed = {
+			{
+				t = 0,
+				v = 0,
+			},
+			{
+				t = 1.6,
+				v = 0.04,
+			},
+			{
+				t = 7.5,
+				v = 0.36,
+			},
+			{
+				t = 12.2,
+				v = 0.44,
+			},
+			{
+				t = 17.2,
+				v = 0.16,
+			},
+			{
+				t = 18.3,
+				v = 0,
+			},
+			{
+				t = 25.8,
+				v = 0,
+			},
+			{
+				t = 28.8,
+				v = 0.26,
+			},
+		},
+		cues = {
+			{
+				id = "hum",
+				t = 0,
+				dur = 18.2,
+				wave = "sine",
+				midi = 43,
+				gain = 0.026,
+			},
+			{
+				id = "rumble",
+				t = 18,
+				dur = 12,
+				wave = "sawtooth",
+				midi = 30,
+				gain = 0.042,
+			},
+		},
+		tracks = {
+			{
+				id = "bass",
+				wave = "square",
+				gain = 0.028,
+				notes = {
+					{
+						beat = 0,
+						dur = 1.8,
+						midi = 36,
+					},
+					{
+						beat = 2,
+						dur = 1.8,
+						midi = 41,
+					},
+					{
+						beat = 4,
+						dur = 1.8,
+						midi = 38,
+					},
+					{
+						beat = 6,
+						dur = 1.8,
+						midi = 34,
+					},
+				},
+			},
+			{
+				id = "lead",
+				wave = "triangle",
+				gain = 0.02,
+				notes = {
+					{
+						beat = 0,
+						dur = 0.7,
+						midi = 67,
+					},
+					{
+						beat = 1.5,
+						dur = 0.6,
+						midi = 70,
+					},
+					{
+						beat = 3,
+						dur = 1.1,
+						midi = 74,
+					},
+					{
+						beat = 5,
+						dur = 0.7,
+						midi = 70,
+					},
+					{
+						beat = 6.5,
+						dur = 1.2,
+						midi = 67,
+					},
+				},
+			},
+			{
+				id = "kick",
+				wave = "sine",
+				gain = 0.035,
+				notes = {
+					{
+						beat = 0,
+						dur = 0.14,
+						midi = 36,
+					},
+					{
+						beat = 4,
+						dur = 0.14,
+						midi = 36,
+					},
+				},
+			},
+			{
+				id = "hat",
+				noise = true,
+				gain = 0.012,
+				notes = {
+					{
+						beat = 2,
+						dur = 0.04,
+						midi = 0,
+					},
+					{
+						beat = 6,
+						dur = 0.04,
+						midi = 0,
+					},
+				},
+			},
+		},
+	},
+	tutorial = {
+		{
+			id = "steer",
+			prompt = "Tap LEFT or RIGHT to turn",
+			["until"] = "steer",
+			dur = 7,
+		},
+		{
+			id = "jump",
+			prompt = "JUMP over a cactus",
+			["until"] = "jump",
+			dur = 7,
+		},
+		{
+			id = "duck",
+			prompt = "DUCK under a low bird",
+			["until"] = "duck",
+			dur = 6,
+		},
+		{
+			id = "boost",
+			prompt = "Hold RUN to boost",
+			["until"] = "boost",
+			dur = 6,
+		},
+		{
+			id = "camera",
+			prompt = "Drag the screen to look around",
+			["until"] = "camera",
+			dur = 7,
+		},
+	},
+}
+
+return IntroStory
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Signal</string>
           <string name="Source"><![CDATA[-- Tiny event bus. No Roblox services.
@@ -298,90 +957,52 @@ return Signal
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">Sim</string>
-          <string name="Source"><![CDATA[-- Pure runner simulation: speed curve, jump, duck, scoring, spawns, collision.
--- No Roblox services. Positions are plain numbers (x along the run, y up).
---
--- snapshot = sim:step(dt) also fires:
---   sim.presented(snapshot)
---   sim.cued(name)          "jump" | "score" | "die"  (only on the frame it happens)
---   sim.gameOver(score, highScore)
---   sim.phaseChanged(phase) "ready" | "running" | "dead"
+          <string name="Source"><![CDATA[-- 3D grid runner. Same numbers as js/config.js, scaled into studs.
+-- No Roblox services. x/z are the ground plane, y is up.
 
 local Signal = require(script.Parent.Signal)
+local Heading = require(script.Parent.Heading)
 local Sprites = require(script.Parent.Sprites)
-
-export type ObstacleView = {
-	id: number,
-	sprite: string,
-	x: number,
-	y: number,
-}
-
-export type Snapshot = {
-	phase: string,
-	paused: boolean,
-	x: number,
-	y: number,
-	speed: number,
-	distance: number,
-	score: number,
-	highScore: number,
-	ducking: boolean,
-	grounded: boolean,
-	boosting: boolean,
-	slowing: boolean,
-	frame: string,
-	bob: number,
-	tilt: number,
-	shake: number,
-	flash: number,
-	obstacles: { ObstacleView },
-	cue: string?,
-}
-
-type Hit = { x0: number, y0: number, x1: number, y1: number }
-
-type Obstacle = {
-	id: number,
-	baseSprite: string,
-	flapSprite: string?,
-	frame: number,
-	anim: number,
-	x: number,
-	y: number,
-	width: number,
-	height: number,
-	hit: Hit,
-	family: string,
-}
-
-type Metrics = { width: number, height: number }
 
 local Sim = {}
 Sim.__index = Sim
 
-local function overlaps(a: Hit, b: Hit): boolean
-	return a.x0 < b.x1 and a.x1 > b.x0 and a.y0 < b.y1 and a.y1 > b.y0
+local function smooth(u: number): number
+	local x = math.clamp(u, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+local function overlaps(a, b): boolean
+	return a.minX < b.maxX and a.maxX > b.minX
+		and a.minY < b.maxY and a.maxY > b.minY
+		and a.minZ < b.maxZ and a.maxZ > b.minZ
 end
 
 function Sim.new(config)
 	local self = setmetatable({}, Sim)
 	self.config = config
+	self.scale = config.scale or 1
 	self.presented = Signal.new()
 	self.cued = Signal.new()
 	self.gameOver = Signal.new()
 	self.phaseChanged = Signal.new()
 	self._metrics = {}
 	self.highScore = 0
-	self._seed = config.seed
+	self._seed = config.seed or 1
+	self.turnHeld = 0
+	self._turnQueue = 0
 	self:_reset(false)
 	return self
 end
 
-function Sim:_metricsFor(name: string): Metrics
+function Sim:_s(n: number): number
+	return n * self.scale
+end
+
+function Sim:_metricsFor(name: string)
 	local cached = self._metrics[name]
 	if cached then
 		return cached
@@ -403,38 +1024,56 @@ end
 
 function Sim:_reset(running: boolean)
 	local high = self.highScore or 0
+	local web = self.config.web
 	self.phase = if running then "running" else "ready"
 	self.x = 0
 	self.y = 0
+	self.z = 0
 	self.vy = 0
+	self.vx = 0
+	self.vz = 0
+	self.facing = 0
+	self.heading = 0
+	self.visualYaw = 0
+	self.turnFrom = 0
+	self.turnTo = 0
+	self.turnAge = web.turn.dur
+	self.turnPending = 0
+	self._turnQueue = 0
 	self.distance = 0
 	self.score = 0
 	self.highScore = high
 	self.grounded = true
+	self.coyote = web.physics.coyote
 	self.deadTime = 0
 	self.runTime = 0
-	self.idleTime = 0
 	self.legClock = 0
 	self.jumpBuffer = 0
+	self.hopCut = false
+	self.jumpHeld = false
 	self.flash = 0
-	self.tilt = 0
 	self.shake = 0
 	self.ducking = false
 	self.boosting = false
-	self.slowing = false
 	self.paused = false
-	self.obstacles = {} :: { Obstacle }
+	self.health = web.health.max
+	self.invuln = 0
+	self.regenWait = 0
+	self.regenAcc = 0
+	self.stamina = web.stamina.max
+	self.doubleUsed = false
+	self.flip = 0
+	self.power = 0
+	self.wasGrounded = true
+	self.obstacles = {}
 	self.nextId = 1
-	self.nextSpawnX = self.config.firstObstacleDistance
 	self._milestone = 0
 	self.cue = nil
+	self.intro = web.physics.intro
 end
 
 function Sim:setHighScore(score: number)
-	if typeof(score) ~= "number" then
-		return
-	end
-	if score > self.highScore then
+	if typeof(score) == "number" and score > self.highScore then
 		self.highScore = math.floor(score)
 	end
 end
@@ -447,12 +1086,26 @@ function Sim:setDuck(down: boolean)
 	self.ducking = down
 end
 
+function Sim:setJumpHeld(down: boolean)
+	self.jumpHeld = down
+end
+
 function Sim:setBoost(down: boolean)
 	self.boosting = down
 end
 
-function Sim:setSlow(down: boolean)
-	self.slowing = down
+function Sim:setSlow(_down: boolean)
+end
+
+function Sim:setTurnHeld(dir: number)
+	self.turnHeld = if dir > 0 then 1 elseif dir < 0 then -1 else 0
+end
+
+function Sim:queueTurn(dir: number)
+	if dir == 0 then
+		return
+	end
+	self._turnQueue = if dir > 0 then 1 else -1
 end
 
 function Sim:jump()
@@ -463,7 +1116,6 @@ function Sim:jump()
 		if self.deadTime >= self.config.restartDelay then
 			self:_reset(true)
 			self.phaseChanged:fire("running")
-			self.jumpBuffer = self.config.jumpBuffer
 		end
 		return
 	end
@@ -472,7 +1124,7 @@ function Sim:jump()
 		self.phaseChanged:fire("running")
 	end
 	if self.phase == "running" then
-		self.jumpBuffer = self.config.jumpBuffer
+		self.jumpBuffer = self.config.web.physics.jumpBuffer
 	end
 end
 
@@ -481,313 +1133,436 @@ function Sim:restartToReady()
 	self.phaseChanged:fire("ready")
 end
 
-function Sim:_isDucking(): boolean
-	return self.ducking and self.phase == "running"
+function Sim:_beginTurn(dir: number)
+	local d = if dir > 0 then 1 else -1
+	self.turnFrom = self.visualYaw
+	self.facing = Heading.wrap(self.facing + d)
+	self.turnTo = self.turnFrom + d * (math.pi / 2)
+	self.heading = Heading.yaw(self.facing)
+	self.turnAge = 0
+	self.turnPending = 0
 end
 
-function Sim:_speed(): number
-	local ramp = math.clamp(self.distance / self.config.rampDistance, 0, 1)
-	local speed = self.config.startSpeed + (self.config.maxSpeed - self.config.startSpeed) * ramp
-	if self.boosting then
-		speed *= self.config.boostMultiplier
-	elseif self.slowing then
-		speed *= self.config.slowMultiplier
-	end
-	return speed
-end
-
-function Sim:_dinoHit(): Hit
-	local ducking = self:_isDucking()
-	local metrics = self:_metricsFor(if ducking then "duck1" else "stand")
-	local frac = if ducking then self.config.hitbox.duck else self.config.hitbox.stand
-	return {
-		x0 = self.x + metrics.width * frac.x0,
-		x1 = self.x + metrics.width * frac.x1,
-		y0 = self.y + metrics.height * frac.y0,
-		y1 = self.y + metrics.height * frac.y1,
-	}
-end
-
-function Sim:_pickEntry()
-	local total = 0
-	for _, entry in self.config.catalog do
-		total += entry.weight
-	end
-	local roll = self:_rand() * total
-	local acc = 0
-	for _, entry in self.config.catalog do
-		acc += entry.weight
-		if roll <= acc then
-			return entry
-		end
-	end
-	return self.config.catalog[1]
-end
-
-function Sim:_spawnOne(x: number, entry): Obstacle
-	local metrics = self:_metricsFor(entry.sprite)
-	local y = 0
-	if entry.family == "bird" then
-		local stand = self:_metricsFor("stand")
-		local duck = self:_metricsFor("duck1")
-		local standTop = stand.height * self.config.hitbox.stand.y1
-		local duckTop = duck.height * self.config.hitbox.duck.y1
-		if entry.altitude == "high" then
-			y = standTop + self.config.birdHighClearance
+function Sim:_updateTurn(dt: number, web)
+	local queued = self._turnQueue
+	self._turnQueue = 0
+	if queued ~= 0 then
+		if self.turnAge < web.turn.dur then
+			self.turnPending = queued
 		else
-			y = duckTop + self.config.birdClearance
+			self:_beginTurn(queued)
 		end
 	end
-	local frac = if entry.family == "bird" then self.config.hitbox.bird else self.config.hitbox.cactus
-	local obstacle: Obstacle = {
-		id = self.nextId,
-		baseSprite = entry.sprite,
-		flapSprite = entry.flap,
-		frame = 0,
-		anim = self:_rand() * self.config.flapInterval,
-		x = x,
-		y = y,
-		width = metrics.width,
-		height = metrics.height,
-		family = entry.family,
-		hit = {
-			x0 = x + metrics.width * frac.x0,
-			x1 = x + metrics.width * frac.x1,
-			y0 = y + metrics.height * frac.y0,
-			y1 = y + metrics.height * frac.y1,
-		},
-	}
-	self.nextId += 1
-	table.insert(self.obstacles, obstacle)
-	return obstacle
-end
-
-function Sim:_spawnAhead(speed: number)
-	local lead = self.x + self.config.spawnLead
-	local guard = 0
-	while self.nextSpawnX < lead and guard < 8 do
-		guard += 1
-		local entry = self:_pickEntry()
-		local spawned = self:_spawnOne(self.nextSpawnX, entry)
-		local right = spawned.x + spawned.width
-		if entry.pairable and self:_rand() < self.config.pairChance then
-			local second = self:_spawnOne(right + self.config.pairSpacing, self.config.pairEntry)
-			right = second.x + second.width
+	if self.turnAge < web.turn.dur then
+		self.turnAge += dt
+		local u = smooth(self.turnAge / web.turn.dur)
+		self.visualYaw = self.turnFrom + (self.turnTo - self.turnFrom) * u
+		if self.turnAge >= web.turn.dur then
+			self.visualYaw = self.heading
+			local nextDir = if self.turnPending ~= 0 then self.turnPending else self.turnHeld
+			self.turnPending = 0
+			if nextDir ~= 0 then
+				self:_beginTurn(nextDir)
+			end
 		end
-		local ramp = math.clamp(self.distance / self.config.rampDistance, 0, 1)
-		local reaction = self.config.reactionStart + (self.config.reactionEnd - self.config.reactionStart) * ramp
-		local gap = math.max(self.config.minGap, speed * reaction) + self:_rand() * self.config.gapJitter
-		self.nextSpawnX = right + gap
+	else
+		self.visualYaw = self.heading
 	end
 end
 
-function Sim:_shiftHit(obstacle: Obstacle, dx: number)
-	obstacle.x += dx
-	obstacle.hit.x0 += dx
-	obstacle.hit.x1 += dx
-end
-
-function Sim:_die()
-	if self.phase ~= "running" then
-		return
+function Sim:_speed(web): number
+	local base = self:_s(web.physics.baseSpeed)
+	local maxSpeed = self:_s(web.physics.maxSpeed)
+	local boost = self:_s(web.physics.boostSpeed)
+	if self.intro > 0 then
+		local t = 1 - math.max(self.intro, 0) / web.physics.intro
+		local speed = base * math.max(0.15, t)
+		if self.boosting then
+			return math.max(speed, base * 1.15)
+		end
+		return speed
 	end
-	self.phase = "dead"
-	self.vy = 0
-	self.shake = 1
-	self.cue = "die"
-	self.deadTime = 0
-	if self.score > self.highScore then
-		self.highScore = self.score
+	if self.boosting then
+		return boost
 	end
-	self.phaseChanged:fire("dead")
-	self.gameOver:fire(self.score, self.highScore)
+	local ramp = math.clamp(self.distance / self:_s(420), 0, 1)
+	return base + (maxSpeed - base) * ramp
 end
 
 function Sim:_frame(): string
-	if self.phase ~= "running" then
+	if self.phase == "dead" then
 		return "stand"
 	end
-	if self:_isDucking() then
-		return if math.floor(self.legClock) % 2 == 0 then "duck1" else "duck2"
+	local ducking = self.ducking and self.phase == "running"
+	local step = math.floor(self.legClock) % 2
+	if ducking then
+		return if step == 0 then "duck1" else "duck2"
 	end
 	if not self.grounded then
 		return "stand"
 	end
-	return if math.floor(self.legClock) % 2 == 0 then "run1" else "run2"
+	if self.phase ~= "running" then
+		return "stand"
+	end
+	return if step == 0 then "run1" else "run2"
 end
 
-function Sim:_snapshot(speed: number): Snapshot
-	local views = {}
-	for index, obstacle in self.obstacles do
-		local sprite = obstacle.baseSprite
-		if obstacle.frame == 1 and obstacle.flapSprite then
-			sprite = obstacle.flapSprite
+function Sim:_dinoBox(speedYaw: number)
+	local name = if self.ducking then "duck1" else "stand"
+	local metrics = self:_metricsFor(name)
+	local hx = metrics.width * 0.22
+	local hy = metrics.height * (if self.ducking then 0.42 else 0.86)
+	local hz = self.config.voxel.depth * 0.55
+	local fx, fz = math.cos(speedYaw), math.sin(speedYaw)
+	local lx, lz = -fz, fx
+	local cx = self.x + fx * metrics.width * 0.45
+	local cz = self.z + fz * metrics.width * 0.45
+	local reach = math.abs(fx) * hx + math.abs(lx) * hz
+	local reachZ = math.abs(fz) * hx + math.abs(lz) * hz
+	return {
+		minX = cx - reach,
+		maxX = cx + reach,
+		minY = self.y,
+		maxY = self.y + hy,
+		minZ = cz - reachZ,
+		maxZ = cz + reachZ,
+	}
+end
+
+function Sim:_obstacleBox(obstacle)
+	local margin = if obstacle.family == "cactus" then self:_s(self.config.web.cactusMargin) else self:_s(0.12)
+	local hx = obstacle.width * (if obstacle.family == "cactus" then 0.28 else 0.42) + margin
+	local hz = self.config.voxel.depth * 0.55 + margin
+	return {
+		minX = obstacle.x - hx,
+		maxX = obstacle.x + hx,
+		minY = obstacle.y,
+		maxY = obstacle.y + obstacle.height * (if obstacle.family == "bird" then 0.55 else 0.92),
+		minZ = obstacle.z - hz,
+		maxZ = obstacle.z + hz,
+	}
+end
+
+function Sim:_spawn(kind: string, ahead: number, lateral: number, altitude: number)
+	local fx, fz = Heading.forward(self.facing)
+	local lx, lz = Heading.left(self.facing)
+	local sprite = if kind == "wide" then "cactusLarge0" elseif kind == "bird" then "bird1" else "cactusSmall0"
+	local metrics = self:_metricsFor(sprite)
+	local obstacle = {
+		id = self.nextId,
+		sprite = sprite,
+		x = self.x + fx * ahead + lx * lateral,
+		z = self.z + fz * ahead + lz * lateral,
+		y = altitude,
+		width = metrics.width,
+		height = metrics.height,
+		family = if kind == "bird" then "bird" else "cactus",
+		yaw = self.heading,
+	}
+	self.nextId += 1
+	table.insert(self.obstacles, obstacle)
+end
+
+function Sim:_fillSpawns(speed: number)
+	local lead = self:_s(56)
+	local fx, fz = Heading.forward(self.facing)
+	local nearest = lead
+	for _, obstacle in self.obstacles do
+		local fwd = (obstacle.x - self.x) * fx + (obstacle.z - self.z) * fz
+		if fwd > 0 and fwd < nearest then
+			nearest = fwd
 		end
-		views[index] = {
+	end
+	local cursor = self:_s(16)
+	local made = 0
+	while cursor < lead and made < 2 do
+		if nearest < cursor + self:_s(10) then
+			cursor = math.max(cursor, nearest + self:_s(8))
+			nearest = lead
+		else
+			local roll = self:_rand()
+			local kind = "cactus"
+			local altitude = 0
+			if self.distance > self:_s(40) and roll > 0.82 then
+				kind = "bird"
+				-- Web pterodactyl heights. The low one overlaps a standing
+				-- dino and clears a duck. The high one clears a standing dino
+				-- and only connects while jumping.
+				altitude = self:_s(if roll > 0.92 then 3.15 else 1.55)
+			elseif roll > 0.55 then
+				kind = "wide"
+			end
+			local lateral = (self:_rand() - 0.5) * self:_s(4.2)
+			if self:_rand() > 0.65 then
+				lateral = (if self:_rand() < 0.5 then -1 else 1) * self:_s(2.4 + self:_rand() * 1.6)
+			end
+			self:_spawn(kind, cursor, lateral, altitude)
+			cursor += self:_s(12 + self:_rand() * 8)
+			made += 1
+		end
+	end
+	local _ = speed
+end
+
+function Sim:_hurt()
+	local web = self.config.web
+	if self.invuln > 0 or self.phase ~= "running" then
+		return
+	end
+	self.health -= 1
+	self.invuln = web.health.invuln
+	self.regenWait = 0
+	self.regenAcc = 0
+	self.shake = 0.45
+	self.cue = "hurt"
+	if self.health <= 0 then
+		self:_die()
+	end
+end
+
+function Sim:_die()
+	if self.phase == "dead" then
+		return
+	end
+	self.phase = "dead"
+	self.vy = 0
+	self.vx = 0
+	self.vz = 0
+	self.deadTime = 0
+	self.shake = 0.8
+	self.cue = "die"
+	self.phaseChanged:fire("dead")
+	self.cued:fire("die")
+	self.gameOver:fire(self.score, self.highScore)
+end
+
+function Sim:_snapshot(speed: number)
+	local views = {}
+	for _, obstacle in self.obstacles do
+		table.insert(views, {
 			id = obstacle.id,
-			sprite = sprite,
+			sprite = obstacle.sprite,
 			x = obstacle.x,
 			y = obstacle.y,
-		}
+			z = obstacle.z,
+			yaw = obstacle.yaw,
+		})
 	end
-	local ducking = self:_isDucking()
-	local bob = 0
-	if self.phase == "running" and self.grounded and not ducking then
-		bob = math.abs(math.sin(self.runTime * self.config.bobFrequency * math.pi * 2)) * self.config.bobAmplitude
-	elseif self.phase == "ready" then
-		bob = math.abs(math.sin(self.idleTime * 2.2)) * 0.08
-	end
+	local fx, fz = Heading.forward(self.facing)
 	return {
 		phase = self.phase,
 		paused = self.paused,
 		x = self.x,
 		y = self.y,
+		z = self.z,
+		vx = self.vx,
+		vz = self.vz,
+		facing = self.facing,
+		heading = self.heading,
+		visualYaw = self.visualYaw,
+		forwardX = fx,
+		forwardZ = fz,
 		speed = speed,
 		distance = self.distance,
 		score = self.score,
 		highScore = self.highScore,
-		ducking = ducking,
+		ducking = self.ducking and self.phase == "running",
 		grounded = self.grounded,
-		boosting = self.boosting and self.phase == "running",
-		slowing = self.slowing and self.phase == "running" and not self.boosting,
+		boosting = self.boosting,
+		slowing = false,
 		frame = self:_frame(),
-		bob = bob,
-		tilt = self.tilt,
+		bob = 0,
+		tilt = 0,
 		shake = self.shake,
 		flash = self.flash,
+		flip = self.flip,
+		health = self.health,
+		healthMax = self.config.web.health.max,
+		stamina = self.stamina,
+		staminaMax = self.config.web.stamina.max,
+		power = self.power,
+		blink = self.invuln > 0 and math.floor(self.invuln * 14) % 2 == 0,
+		turning = self.turnAge < self.config.web.turn.dur,
 		obstacles = views,
 		cue = self.cue,
 	}
 end
 
-function Sim:step(dt: number): Snapshot
+function Sim:step(dt: number)
 	self.cue = nil
-	if self.paused then
-		local snap = self:_snapshot(0)
-		self.presented:fire(snap)
-		return snap
+	dt = math.clamp(dt, 0, 0.05)
+	if self.paused or self.phase == "ready" then
+		return self:_snapshot(0)
+	end
+	if self.phase == "dead" then
+		self.deadTime += dt
+		self.shake = math.max(0, self.shake - dt * 1.4)
+		return self:_snapshot(0)
 	end
 
-	self.idleTime += dt
-	self.flash = math.max(0, self.flash - dt * 4)
+	local web = self.config.web
+	if self.intro > 0 then
+		self.intro -= dt
+	end
+	local speed = self:_speed(web)
+	self:_updateTurn(dt, web)
 
-	if self.phase == "running" then
-		local speed = self:_speed()
-		self.runTime += dt
-		local rate = if self:_isDucking() then self.config.duckRate else self.config.legRate
-		self.legClock += dt * rate * (speed / self.config.startSpeed)
+	if self.jumpBuffer > 0 then
+		self.jumpBuffer -= dt
+	else
+		self.jumpBuffer = 0
+	end
 
-		if self.jumpBuffer > 0 then
-			self.jumpBuffer -= dt
-			if self.grounded then
-				self.vy = self.config.jumpVelocity
-				self.grounded = false
-				self.y = 0.01
-				self.jumpBuffer = 0
-				self.cue = "jump"
+	local wantJump = self.jumpBuffer > 0
+	local grounded = self.grounded or self.coyote > 0
+	if wantJump and grounded and self.stamina >= web.stamina.min then
+		local power = self.stamina >= web.stamina.max - 0.001
+		self.stamina = math.max(0, self.stamina - web.stamina.jumpCost)
+		self.doubleUsed = false
+		self.power = if power then 0.42 else 0
+		self.vy = self:_s(web.physics.jumpV * (if power then web.stamina.powerMul else 1))
+		self.y += self:_s(0.01)
+		self.grounded = false
+		self.coyote = 0
+		self.jumpBuffer = 0
+		self.hopCut = false
+		self.cue = "jump"
+		self.cued:fire("jump")
+	elseif wantJump and not self.grounded and self.coyote <= 0 and not self.doubleUsed and self.stamina >= web.stamina.min then
+		self.stamina = math.max(0, self.stamina - web.stamina.doubleCost)
+		self.doubleUsed = true
+		self.flip = 0.0001
+		self.vy = math.max(self.vy, 0) * 0.35 + self:_s(web.physics.jumpV * 0.92)
+		self.jumpBuffer = 0
+		self.hopCut = true
+		self.cue = "jump"
+		self.cued:fire("jump")
+	end
+
+	local gravity = self:_s(web.physics.gravity)
+	if not self.grounded and self.ducking then
+		gravity *= web.physics.fastFall
+	end
+	self.vy -= gravity * dt
+	self.y += self.vy * dt
+	local landed = false
+	if self.y <= 0 then
+		if not self.wasGrounded then
+			landed = true
+		end
+		self.y = 0
+		self.vy = 0
+		self.grounded = true
+	else
+		self.grounded = false
+	end
+	if landed then
+		self.cue = self.cue or "land"
+	end
+	if not self.jumpHeld and self.vy > 0 and not self.hopCut and not self.boosting and not self.grounded then
+		self.vy *= web.physics.shortHop
+		self.hopCut = true
+	end
+
+	if self.grounded then
+		self.coyote = web.physics.coyote
+		self.doubleUsed = false
+		self.stamina = math.min(web.stamina.max, self.stamina + web.stamina.regen * dt)
+		self.regenWait += dt
+		if self.health < web.health.max and self.regenWait >= web.health.regenDelay then
+			self.regenAcc += dt
+			if self.regenAcc >= web.health.regenEvery then
+				self.health += 1
+				self.regenAcc = 0
 			end
 		end
+	else
+		self.coyote -= dt
+	end
+	self.wasGrounded = self.grounded
 
-		local gravity = self.config.gravity
-		if not self.grounded and self:_isDucking() then
-			gravity *= self.config.fastFallMultiplier
+	if self.invuln > 0 then
+		self.invuln = math.max(0, self.invuln - dt)
+	end
+	if self.power > 0 then
+		self.power = math.max(0, self.power - dt)
+	end
+	if self.flip > 0 then
+		self.flip += dt / web.flip.dur
+		if self.flip >= 1 then
+			self.flip = 0
 		end
-		self.vy -= gravity * dt
-		self.y += self.vy * dt
-		if self.y <= 0 then
-			self.y = 0
-			self.vy = 0
-			self.grounded = true
-		end
+	end
 
-		self.x += speed * dt
-		self.distance += speed * dt
+	local fx, fz = Heading.forward(self.facing)
+	self.vx = fx * speed
+	self.vz = fz * speed
+	self.x += self.vx * dt
+	self.z += self.vz * dt
+	self.distance += speed * dt
+	self.runTime += dt
+	self.legClock += dt * (8 + speed / self.scale * 0.35)
 
-		local score = math.floor(self.distance * self.config.scorePerStud)
-		if score ~= self.score then
-			self.score = score
-			if score > self.highScore then
-				self.highScore = score
-			end
-			local milestone = math.floor(score / 100)
-			if milestone > self._milestone and score >= 100 then
-				self._milestone = milestone
+	local score = math.floor(self.distance * web.physics.scoreRate / self.scale)
+	if score ~= self.score then
+		if math.floor(score / 100) > self._milestone then
+			self._milestone = math.floor(score / 100)
+			if self._milestone > 0 then
+				self.cue = "score"
+				self.cued:fire("score")
 				self.flash = 1
-				if self.cue == nil then
-					self.cue = "score"
-				end
 			end
 		end
-
-		self:_spawnAhead(speed)
-
-		local keep = {}
-		for _, obstacle in self.obstacles do
-			if obstacle.flapSprite then
-				obstacle.anim += dt
-				if obstacle.anim >= self.config.flapInterval then
-					obstacle.anim = 0
-					obstacle.frame = 1 - obstacle.frame
-				end
-			end
-			if obstacle.x + obstacle.width >= self.x - self.config.despawnBehind then
-				table.insert(keep, obstacle)
-			end
+		self.score = score
+		if score > self.highScore then
+			self.highScore = score
 		end
-		self.obstacles = keep
+	end
 
-		local body = self:_dinoHit()
-		-- Sweep the horizontal move so a fast frame cannot skip a thin cactus.
-		local swept: Hit = {
-			x0 = body.x0 - speed * dt,
-			x1 = body.x1,
-			y0 = body.y0,
-			y1 = body.y1,
-		}
-		for _, obstacle in self.obstacles do
-			if overlaps(swept, obstacle.hit) then
-				self:_die()
+	self:_fillSpawns(speed)
+	local box = self:_dinoBox(self.heading)
+	for _, obstacle in self.obstacles do
+		local hit = self:_obstacleBox(obstacle)
+		if overlaps(box, hit) then
+			self:_hurt()
+			if self.phase == "dead" then
 				break
 			end
 		end
+	end
 
-		if self.x > self.config.recenterAt then
-			local shift = -self.config.recenterAt * 0.5
-			self.x += shift
-			self.nextSpawnX += shift
-			for _, obstacle in self.obstacles do
-				self:_shiftHit(obstacle, shift)
-			end
+	local keep = {}
+	for _, obstacle in self.obstacles do
+		local fwd = (obstacle.x - self.x) * fx + (obstacle.z - self.z) * fz
+		local dx = obstacle.x - self.x
+		local dz = obstacle.z - self.z
+		if fwd > self:_s(-20) and dx * dx + dz * dz < self:_s(80) * self:_s(80) then
+			table.insert(keep, obstacle)
 		end
+	end
+	self.obstacles = keep
 
-		local snap = self:_snapshot(if self.phase == "running" then speed else 0)
-		if snap.cue then
-			self.cued:fire(snap.cue)
-		end
-		self.presented:fire(snap)
-		return snap
+	self.flash = math.max(0, self.flash - dt * 2.4)
+	self.shake = math.max(0, self.shake - dt * 1.6)
+	if self.y < self:_s(-2) then
+		self.y = 0
+		self.vy = 0
+		self.grounded = true
 	end
 
-	if self.phase == "dead" then
-		self.deadTime += dt
-		local blend = math.clamp(self.deadTime / 0.22, 0, 1)
-		self.tilt = self.config.crashTilt * blend
-		self.shake = math.max(0, self.shake - dt * 3.2)
+	if self.cue == "hurt" then
+		self.cued:fire("hurt")
+	elseif self.cue == "land" then
+		self.cued:fire("land")
 	end
-
-	local snap = self:_snapshot(0)
-	if snap.cue then
-		self.cued:fire(snap.cue)
-	end
-	self.presented:fire(snap)
-	return snap
+	return self:_snapshot(speed)
 end
 
 return Sim
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Sprites</string>
           <string name="Source"><![CDATA[-- Voxel layouts traced from the Chrome dino sprites (half resolution).
@@ -1096,11 +1871,11 @@ return Sprites
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="14">
+  <Item class="ServerScriptService" referent="17">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="ModuleScript" referent="15">
+    <Item class="ModuleScript" referent="18">
       <Properties>
         <string name="Name">DataStoreAdapter</string>
         <string name="Source"><![CDATA[-- Roblox DataStore adapter. Every call is wrapped in pcall.
@@ -1272,7 +2047,7 @@ return Adapter
 ]]></string>
       </Properties>
     </Item>
-    <Item class="Script" referent="16">
+    <Item class="Script" referent="19">
       <Properties>
         <string name="Name">Main</string>
         <token name="RunContext">0</token>
@@ -1307,7 +2082,7 @@ end)
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="17">
+    <Item class="ModuleScript" referent="20">
       <Properties>
         <string name="Name">PlaceSetup</string>
         <string name="Source"><![CDATA[-- Hides the default avatar and turns the place into a black stage.
@@ -1345,8 +2120,8 @@ local function applyLighting()
 	Lighting.EnvironmentSpecularScale = 0
 	Lighting.GlobalShadows = false
 	Lighting.FogColor = Color3.new(0, 0, 0)
-	Lighting.FogStart = 100
-	Lighting.FogEnd = 240
+	Lighting.FogStart = 220
+	Lighting.FogEnd = 900
 	pcall(function()
 		Lighting.Technology = Enum.Technology.ShadowMap
 	end)
@@ -1357,6 +2132,17 @@ local function applyLighting()
 		bloom.Size = 22
 		bloom.Threshold = 0.82
 		bloom.Parent = Lighting
+	end
+	if not Lighting:FindFirstChild("DinoAtmosphere") then
+		local atmosphere = Instance.new("Atmosphere")
+		atmosphere.Name = "DinoAtmosphere"
+		atmosphere.Density = 0.28
+		atmosphere.Offset = 0.15
+		atmosphere.Color = Color3.new(0, 0, 0)
+		atmosphere.Decay = Color3.fromRGB(40, 20, 16)
+		atmosphere.Glare = 0
+		atmosphere.Haze = 1.2
+		atmosphere.Parent = Lighting
 	end
 	if not Lighting:FindFirstChild("DinoGrade") then
 		local grade = Instance.new("ColorCorrectionEffect")
@@ -1392,17 +2178,17 @@ return PlaceSetup
       </Properties>
     </Item>
   </Item>
-  <Item class="SoundService" referent="18">
+  <Item class="SoundService" referent="21">
     <Properties>
       <string name="Name">SoundService</string>
       <bool name="RespectFilteringEnabled">true</bool>
     </Properties>
   </Item>
-  <Item class="StarterGui" referent="19">
+  <Item class="StarterGui" referent="22">
     <Properties>
       <string name="Name">StarterGui</string>
     </Properties>
-    <Item class="LocalScript" referent="20">
+    <Item class="LocalScript" referent="23">
       <Properties>
         <string name="Name">ConsoleHost</string>
         <string name="Source"><![CDATA[-- Mounts the handheld console into PlayerGui.
@@ -1420,16 +2206,19 @@ ConsoleGui.mount(script.Parent, Bus)
       </Properties>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="21">
+  <Item class="StarterPlayer" referent="24">
     <Properties>
       <string name="Name">StarterPlayer</string>
+      <token name="CameraMode">0</token>
+      <token name="DevComputerMovementMode">3</token>
+      <token name="DevTouchMovementMode">5</token>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="22">
+    <Item class="StarterPlayerScripts" referent="25">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">AudioAdapter</string>
           <string name="Source"><![CDATA[-- Local sound effects. Mute follows Bus.prefs.sound.
@@ -1452,6 +2241,18 @@ function AudioAdapter.mount(bus)
 	folder.Name = "DinoSounds"
 	folder.Parent = SoundService
 
+	-- PLACEHOLDER music. Drop in a royalty-free chiptune from the Creator Store
+	-- (search "8-bit" or "chiptune loop") and set SoundId. Do not use a
+	-- copyrighted track. Volume stays under the sound effects.
+	local music = Instance.new("Sound")
+	music.Name = "RunMusic"
+	music.SoundId = ""
+	music.Looped = true
+	music.Volume = 0.22
+	music:SetAttribute("Placeholder", true)
+	music:SetAttribute("Note", "Set SoundId to a royalty-free chiptune before publishing.")
+	music.Parent = folder
+
 	local sounds = {}
 	for name, id in IDS do
 		local sound = Instance.new("Sound")
@@ -1465,7 +2266,17 @@ function AudioAdapter.mount(bus)
 	local self = setmetatable({
 		bus = bus,
 		sounds = sounds,
+		music = music,
 	}, AudioAdapter)
+	bus.presented:connect(function(snap)
+		local want = snap.phase == "running" and bus.prefs.sound ~= false and music.SoundId ~= ""
+		if want and not music.IsPlaying then
+			music:Play()
+		elseif not want and music.IsPlaying then
+			music:Stop()
+		end
+		music.PlaybackSpeed = if snap.boosting then 1.06 else 1
+	end)
 	return self
 end
 
@@ -1485,7 +2296,7 @@ return AudioAdapter
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">ConsoleGui</string>
           <string name="Source"><![CDATA[-- Handheld console chrome, modeled on the Bird Box 3D phone layout.
@@ -1612,11 +2423,16 @@ function ConsoleGui.mount(parent: Instance, bus)
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 20
+	gui.ScreenOrientation = Enum.ScreenOrientation.Sensor
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	pcall(function()
 		gui.ScreenInsets = Enum.ScreenInsets.None
 	end)
 	gui.Parent = parent
+
+	local uiScale = Instance.new("UIScale")
+	uiScale.Name = "Fit"
+	uiScale.Parent = gui
 
 	local root = Instance.new("Frame")
 	root.Name = "Root"
@@ -1727,6 +2543,32 @@ function ConsoleGui.mount(parent: Instance, bus)
 	flash.Active = false
 
 	local score = label(hud, "HI 00000   00000", 2)
+	local function meter(name: string, y: number)
+		local frame = Instance.new("Frame")
+		frame.Name = name
+		frame.BackgroundColor3 = Color3.fromRGB(8, 8, 12)
+		frame.BackgroundTransparency = 0.25
+		frame.BorderSizePixel = 0
+		frame.AnchorPoint = Vector2.new(1, 0)
+		frame.Position = UDim2.new(1, -10, 0, y)
+		frame.Size = UDim2.fromOffset(120, 8)
+		frame.ZIndex = 5
+		frame.Parent = hud
+		local strokeUi = Instance.new("UIStroke")
+		strokeUi.Color = Color3.new(1, 1, 1)
+		strokeUi.Thickness = 1
+		strokeUi.Parent = frame
+		local fillBar = Instance.new("Frame")
+		fillBar.Name = "Fill"
+		fillBar.BackgroundColor3 = Color3.fromRGB(236, 250, 255)
+		fillBar.BorderSizePixel = 0
+		fillBar.Size = UDim2.fromScale(1, 1)
+		fillBar.ZIndex = 6
+		fillBar.Parent = frame
+		return fillBar
+	end
+	local healthFill = meter("Health", 28)
+	local staminaFill = meter("Stamina", 42)
 	score.FontFace = FONT_MONO
 	score.TextColor3 = Color3.new(1, 1, 1)
 	score.TextXAlignment = Enum.TextXAlignment.Right
@@ -1900,14 +2742,33 @@ function ConsoleGui.mount(parent: Instance, bus)
 		end)
 	end
 
-	bindTap(dpadUp, function()
-		bus.queueJump()
-	end)
+	local function bindJump(ui: TextButton, source: string)
+		ui.InputBegan:Connect(function(input)
+			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+			pressColor(ui, true)
+			bus.setHeld(source, "jump", true)
+			bus.queueJump()
+			suppressFor(0.18)
+		end)
+		ui.InputEnded:Connect(function(input)
+			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+				return
+			end
+			pressColor(ui, false)
+			bus.setHeld(source, "jump", false)
+		end)
+	end
+
+	bindJump(dpadUp, "pad-up")
+	bindJump(jumpBtn, "pad-jump")
 	bindHold(dpadDown, "duck")
-	bindHold(dpadLeft, "slow")
-	bindHold(dpadRight, "boost")
-	bindTap(jumpBtn, function()
-		bus.queueJump()
+	bindTap(dpadLeft, function()
+		bus.queueTurn(1)
+	end)
+	bindTap(dpadRight, function()
+		bus.queueTurn(-1)
 	end)
 	bindHold(duckBtn, "duck")
 	bindHold(boostBtn, "boost")
@@ -2060,12 +2921,16 @@ function ConsoleGui.mount(parent: Instance, bus)
 	end
 
 	local function layout()
-		local size = root.AbsoluteSize
-		local w = size.X
-		local h = size.Y
-		if w < 8 or h < 8 then
+		local cameraForScale = workspace.CurrentCamera
+		local viewport = if cameraForScale then cameraForScale.ViewportSize else root.AbsoluteSize
+		local rawW = viewport.X
+		local rawH = viewport.Y
+		if rawW < 8 or rawH < 8 then
 			return
 		end
+		uiScale.Scale = math.clamp(math.min(rawW, rawH) / 900, 0.78, 1.15)
+		local w = rawW / uiScale.Scale
+		local h = rawH / uiScale.Scale
 		local fullscreen = bus.prefs.fullscreen == true
 		local step = math.clamp(math.floor(bus.prefs.screenStep or 3), 1, 5)
 		local t = (step - 1) / 4
@@ -2142,6 +3007,10 @@ function ConsoleGui.mount(parent: Instance, bus)
 			end
 		end
 
+		place(hud, hole.x, hole.y, hole.w, hole.h)
+		local camera = workspace.CurrentCamera
+		local shortSide = if camera then math.min(camera.ViewportSize.X, camera.ViewportSize.Y) else math.min(w, h)
+		uiScale.Scale = math.clamp(shortSide / 800, 0.72, 1.15)
 		windowBtn.Visible = fullscreen
 		speaker.Visible = not fullscreen and not landscape
 		soundPill.Visible = (not fullscreen) or w >= 500
@@ -2191,6 +3060,13 @@ function ConsoleGui.mount(parent: Instance, bus)
 			score.Text = line
 			shownScore = line
 		end
+		local healthMax = snap.healthMax or 4
+		local staminaMax = snap.staminaMax or 1
+		healthFill.Size = UDim2.fromScale(math.clamp((snap.health or healthMax) / healthMax, 0, 1), 1)
+		staminaFill.Size = UDim2.fromScale(math.clamp((snap.stamina or staminaMax) / staminaMax, 0, 1), 1)
+		healthFill.BackgroundColor3 = if (snap.health or healthMax) <= 1
+			then Color3.fromRGB(255, 90, 110)
+			else Color3.fromRGB(236, 250, 255)
 		flash.BackgroundTransparency = 1 - (snap.flash or 0) * 0.32
 		local paused = snap.paused == true
 		if paused ~= shownPaused then
@@ -2203,7 +3079,7 @@ function ConsoleGui.mount(parent: Instance, bus)
 		banner.Visible = showBanner
 		if snap.phase == "dead" then
 			bannerTitle.Text = "GAME OVER"
-			bannerBody.Text = padScore(snap.score)
+			bannerBody.Text = padScore(snap.score) .. "\nHI " .. padScore(snap.highScore)
 			bannerHint.Text = "TAP JUMP TO RESTART"
 			bannerHint.TextTransparency = 0
 		elseif snap.phase == "ready" then
@@ -2227,7 +3103,7 @@ return ConsoleGui
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">InputAdapter</string>
           <string name="Source"><![CDATA[-- Keyboard, mouse, gamepad, and touch-swipe input.
@@ -2237,57 +3113,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local InputAdapter = {}
 
-local JUMP = {
-	[Enum.KeyCode.Space] = true,
-	[Enum.KeyCode.Up] = true,
-	[Enum.KeyCode.W] = true,
-	[Enum.KeyCode.ButtonA] = true,
-}
-
-local DUCK = {
-	[Enum.KeyCode.Down] = true,
-	[Enum.KeyCode.S] = true,
-	[Enum.KeyCode.ButtonB] = true,
-	[Enum.KeyCode.DPadDown] = true,
-}
-
-local BOOST = {
-	[Enum.KeyCode.Right] = true,
-	[Enum.KeyCode.D] = true,
-	[Enum.KeyCode.LeftShift] = true,
-	[Enum.KeyCode.ButtonR2] = true,
-	[Enum.KeyCode.ButtonX] = true,
-	[Enum.KeyCode.DPadRight] = true,
-}
-
-local SLOW = {
-	[Enum.KeyCode.Left] = true,
-	[Enum.KeyCode.A] = true,
-	[Enum.KeyCode.ButtonL2] = true,
-	[Enum.KeyCode.DPadLeft] = true,
-}
-
 function InputAdapter.bind(bus)
-	local duckKeys = {}
-	local boostKeys = {}
-	local slowKeys = {}
-
-	local function sync(map, control)
-		bus.setHeld("keys", control, next(map) ~= nil)
-	end
-
-	local function press(map, control, key)
-		map[key] = true
-		sync(map, control)
-	end
-
-	local function release(map, control, key)
-		if map[key] == nil then
-			return
-		end
-		map[key] = nil
-		sync(map, control)
-	end
+	local ContextActionService = game:GetService("ContextActionService")
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if input.UserInputType == Enum.UserInputType.Touch then
@@ -2296,24 +3123,82 @@ function InputAdapter.bind(bus)
 		if processed then
 			return
 		end
-		local key = input.KeyCode
-		if JUMP[key] or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			bus.setHeld("mouse", "jump", true)
 			bus.queueJump()
-		elseif DUCK[key] then
-			press(duckKeys, "duck", key)
-		elseif BOOST[key] then
-			press(boostKeys, "boost", key)
-		elseif SLOW[key] then
-			press(slowKeys, "slow", key)
 		end
 	end)
 
 	UserInputService.InputEnded:Connect(function(input)
-		local key = input.KeyCode
-		release(duckKeys, "duck", key)
-		release(boostKeys, "boost", key)
-		release(slowKeys, "slow", key)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			bus.setHeld("mouse", "jump", false)
+		end
 	end)
+
+	local function sink()
+		return Enum.ContextActionResult.Sink
+	end
+	-- Keyboard and gamepad go through ContextActionService so a phone
+	-- without a keyboard still has the same actions on the touch buttons.
+	ContextActionService:BindAction("DinoJump", function(_, state)
+		local down = state == Enum.UserInputState.Begin
+		if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+			down = false
+		elseif state ~= Enum.UserInputState.Begin then
+			return sink()
+		end
+		bus.setHeld("context", "jump", down)
+		if down then
+			bus.queueJump()
+		end
+		return sink()
+	end, false, Enum.KeyCode.Space, Enum.KeyCode.Up, Enum.KeyCode.W, Enum.KeyCode.ButtonA)
+	ContextActionService:BindAction("DinoDuck", function(_, state)
+		local down = state == Enum.UserInputState.Begin
+		if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+			down = false
+		elseif state ~= Enum.UserInputState.Begin then
+			return sink()
+		end
+		bus.setHeld("context", "duck", down)
+		return sink()
+	end, false, Enum.KeyCode.S, Enum.KeyCode.Down, Enum.KeyCode.ButtonB)
+	ContextActionService:BindAction("DinoBoost", function(_, state)
+		local down = state == Enum.UserInputState.Begin
+		if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+			down = false
+		elseif state ~= Enum.UserInputState.Begin then
+			return sink()
+		end
+		bus.setHeld("context", "boost", down)
+		return sink()
+	end, false, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonX)
+	ContextActionService:BindAction("DinoTurnLeft", function(_, state)
+		local down = state == Enum.UserInputState.Begin
+		if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+			down = false
+		elseif state ~= Enum.UserInputState.Begin then
+			return sink()
+		end
+		bus.setHeld("context", "turnLeft", down)
+		if down then
+			bus.queueTurn(1)
+		end
+		return sink()
+	end, false, Enum.KeyCode.A, Enum.KeyCode.Left, Enum.KeyCode.DPadLeft)
+	ContextActionService:BindAction("DinoTurnRight", function(_, state)
+		local down = state == Enum.UserInputState.Begin
+		if state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel then
+			down = false
+		elseif state ~= Enum.UserInputState.Begin then
+			return sink()
+		end
+		bus.setHeld("context", "turnRight", down)
+		if down then
+			bus.queueTurn(-1)
+		end
+		return sink()
+	end, false, Enum.KeyCode.D, Enum.KeyCode.Right, Enum.KeyCode.DPadRight)
 
 	-- Tap the 3D view to jump. Swipe down to duck. Buttons set bus.suppressJump.
 	local touchOrigin: Vector2? = nil
@@ -2335,13 +3220,16 @@ function InputAdapter.bind(bus)
 		if touchBlocked or bus.suppressJump then
 			return
 		end
+		local dx = input.Position.X - origin.X
 		local dy = input.Position.Y - origin.Y
-		if dy > 56 then
+		if math.abs(dx) >= 46 and math.abs(dx) > math.abs(dy) * 1.15 then
+			bus.queueTurn(if dx < 0 then 1 else -1)
+		elseif dy > 56 then
 			bus.setHeld("swipe", "duck", true)
-			task.delay(0.32, function()
+			task.delay(0.28, function()
 				bus.setHeld("swipe", "duck", false)
 			end)
-		elseif math.abs(dy) < 28 and math.abs(input.Position.X - origin.X) < 28 then
+		elseif math.abs(dy) < 28 and math.abs(dx) < 28 then
 			bus.queueJump()
 		end
 	end)
@@ -2351,7 +3239,7 @@ return InputAdapter
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="26">
+      <Item class="LocalScript" referent="29">
         <Properties>
           <string name="Name">Main</string>
           <string name="Source"><![CDATA[-- Client driver. Owns the simulator and pushes its snapshot to the renderer and the bus.
@@ -2477,7 +3365,15 @@ RunService:BindToRenderStep("DinoRunner", Enum.RenderPriority.Camera.Value + 1, 
 	sim:setPaused(Bus.paused)
 	sim:setDuck(Bus.isHeld("duck"))
 	sim:setBoost(Bus.isHeld("boost"))
-	sim:setSlow(Bus.isHeld("slow"))
+	sim:setJumpHeld(Bus.isHeld("jump"))
+	sim:setSlow(false)
+	local turnLeft = Bus.isHeld("turnLeft")
+	local turnRight = Bus.isHeld("turnRight")
+	sim:setTurnHeld(if turnLeft and not turnRight then 1 elseif turnRight and not turnLeft then -1 else 0)
+	local turn = Bus.consumeTurn()
+	if turn ~= 0 then
+		sim:queueTurn(turn)
+	end
 	local snap = sim:step(dt)
 	render:draw(snap, Bus.view)
 	Bus.presented:fire(snap)
@@ -2485,7 +3381,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">RenderAdapter</string>
           <string name="Source"><![CDATA[-- Turns a sim snapshot into parts, neon, and a scripted camera.
@@ -2730,7 +3626,65 @@ function RenderAdapter.mount(config)
 
 	local camera = Workspace.CurrentCamera
 
+	local asteroid = basePart()
+	asteroid.Name = "SkyAsteroid"
+	asteroid.Material = Enum.Material.Neon
+	asteroid.Color = Color3.fromRGB(120, 32, 18)
+	asteroid.Size = Vector3.new(48, 40, 46) * (config.scale or 1) * 0.22
+	asteroid.Parent = folder
+	local asteroidOutline = Instance.new("SelectionBox")
+	asteroidOutline.Adornee = asteroid
+	asteroidOutline.Color3 = Color3.fromRGB(255, 90, 40)
+	asteroidOutline.LineThickness = 0.04
+	asteroidOutline.Parent = asteroid
+
+	local trailHost = basePart()
+	trailHost.Name = "TrailHost"
+	trailHost.Transparency = 1
+	trailHost.Size = Vector3.new(0.2, 0.2, 0.2)
+	trailHost.Parent = folder
+	local a0 = Instance.new("Attachment")
+	local a1 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0, 0.35, 0.25)
+	a1.Position = Vector3.new(0, 0.35, -0.25)
+	a0.Parent = trailHost
+	a1.Parent = trailHost
+	local trail = Instance.new("Trail")
+	trail.Name = "Wind"
+	trail.Attachment0 = a0
+	trail.Attachment1 = a1
+	trail.Color = ColorSequence.new(Color3.fromRGB(220, 255, 255), Color3.fromRGB(120, 210, 255))
+	trail.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.15),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	trail.Lifetime = 0.7
+	trail.MinLength = 0.05
+	trail.LightEmission = 0.8
+	trail.FaceCamera = true
+	trail.Parent = trailHost
+
+	local burstPart = basePart()
+	burstPart.Name = "Burst"
+	burstPart.Transparency = 1
+	burstPart.Size = Vector3.new(0.4, 0.4, 0.4)
+	burstPart.Parent = folder
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	emitter.Rate = 0
+	emitter.Lifetime = NumberRange.new(0.25, 0.45)
+	emitter.Speed = NumberRange.new(6, 14)
+	emitter.LightEmission = 0.6
+	emitter.Color = ColorSequence.new(Color3.fromRGB(230, 245, 255))
+	emitter.Size = NumberSequence.new(0.35, 0)
+	emitter.Parent = burstPart
+
 	return setmetatable({
+		asteroid = asteroid,
+		trailHost = trailHost,
+		trail = trail,
+		burstPart = burstPart,
+		emitter = emitter,
 		config = config,
 		folder = folder,
 		frames = frames,
@@ -2764,14 +3718,34 @@ function RenderAdapter:_poseDino(snap, model: Model)
 	local stride = self.config.voxel.stride
 	local width = #rows[1] * stride
 	local height = #rows * stride
-	local feet = CFrame.new(snap.x, snap.y + snap.bob, 0)
-	local pose = feet
-	if snap.tilt ~= 0 then
-		local center = Vector3.new(width * 0.55, height * 0.22, 0)
-		pose = feet * CFrame.new(center) * CFrame.Angles(0, 0, -snap.tilt) * CFrame.new(-center)
+	local yaw = snap.visualYaw or 0
+	local fx = math.cos(yaw)
+	local fz = math.sin(yaw)
+	local nose = Vector3.new(fx, 0, fz)
+	local up = Vector3.yAxis
+	local side = nose:Cross(up)
+	if side.Magnitude < 0.001 then
+		side = Vector3.xAxis
+	end
+	local feet = Vector3.new(snap.x, snap.y + (snap.bob or 0), snap.z or 0)
+	local pose = CFrame.fromMatrix(feet, nose, up, side)
+	local flip = snap.flip or 0
+	if flip > 0 then
+		local pivot = Vector3.new(width * 0.45, height * 0.35, 0)
+		pose = pose * CFrame.new(pivot) * CFrame.Angles(0, 0, -flip * math.pi * 2) * CFrame.new(-pivot)
 	end
 	place(self.frameOffsets[model.Name], pose)
-	self.bulb.CFrame = CFrame.new(snap.x + width * 0.5, snap.y + snap.bob + height * 0.42, 0.8)
+	local hidden = snap.blink == true
+	for _, item in self.frameOffsets[model.Name] do
+		item.part.Transparency = if hidden then 0.72 else 0
+	end
+	self.bulb.CFrame = CFrame.new(feet + nose * (width * 0.45) + Vector3.new(0, height * 0.4, 0))
+	if self.trailHost then
+		self.trailHost.CFrame = CFrame.new(feet - nose * (width * 0.15) + Vector3.new(0, height * 0.35, 0))
+		self.trail.Enabled = snap.phase == "running"
+		local hot = snap.boosting or (snap.power or 0) > 0
+		self.trail.WidthScale = NumberSequence.new(if hot then 1.4 else 0.7)
+	end
 end
 
 function RenderAdapter:_syncObstacles(snap)
@@ -2795,7 +3769,8 @@ function RenderAdapter:_syncObstacles(snap)
 			visual.offsets = capture(clone)
 			visual.sprite = obstacle.sprite
 		end
-		place(visual.offsets, CFrame.new(obstacle.x, obstacle.y, 0))
+		local yaw = obstacle.yaw or 0
+		place(visual.offsets, CFrame.new(obstacle.x, obstacle.y, obstacle.z or 0) * CFrame.Angles(0, -yaw, 0))
 	end
 	for id, visual in self.visuals do
 		if not alive[id] then
@@ -2807,14 +3782,25 @@ function RenderAdapter:_syncObstacles(snap)
 	end
 end
 
-function RenderAdapter:_syncWorld(dinoX: number)
-	local base = math.floor((dinoX - SEG_LEN * 2) / SEG_LEN) * SEG_LEN
+function RenderAdapter:_syncWorld(snap)
+	local fx = snap.forwardX or 1
+	local fz = snap.forwardZ or 0
+	local base = math.floor(((snap.x * fx + (snap.z or 0) * fz) - SEG_LEN * 2) / SEG_LEN) * SEG_LEN
+	local yaw = snap.visualYaw or 0
 	for index, segment in self.segments do
-		local x = base + (index - 1) * SEG_LEN
-		if segment.at ~= x then
-			place(segment.offsets, CFrame.new(x, 0, 0))
-			segment.at = x
+		local along = base + (index - 1) * SEG_LEN
+		local x = snap.x + fx * (along - (snap.x * fx + (snap.z or 0) * fz))
+		local z = (snap.z or 0) + fz * (along - (snap.x * fx + (snap.z or 0) * fz))
+		local key = string.format("%d:%d:%.2f", math.floor(x), math.floor(z), yaw)
+		if segment.at ~= key then
+			place(segment.offsets, CFrame.new(x, 0, z) * CFrame.Angles(0, -yaw, 0))
+			segment.at = key
 		end
+	end
+	if self.asteroid then
+		local dist = 175 * (self.config.scale or 1)
+		self.asteroid.CFrame = CFrame.new(snap.x + fx * dist * 0.82 + fz * dist * 0.42, 30 * (self.config.scale or 1) * 0.35, (snap.z or 0) + fz * dist * 0.82 - fx * dist * 0.42)
+			* CFrame.Angles(0.2, os.clock() * 0.15, 0.1)
 	end
 end
 
@@ -2824,13 +3810,26 @@ function RenderAdapter:_aimCamera(snap, view)
 	if not camera then
 		return
 	end
-	local cam = self.config.camera
-	local focus = Vector3.new(snap.x + cam.lookAhead, snap.y + snap.bob + cam.lookUp, 0)
-	local origin = focus + Vector3.new(cam.back, cam.up, cam.side)
+	local chase = self.config.web and self.config.web.chase
+	local scale = self.config.scale or 1
+	local yaw = snap.visualYaw or 0
+	local fx = math.cos(yaw)
+	local fz = math.sin(yaw)
+	local back = (if chase then chase.back else 8.2) * scale
+	local height = (if chase then chase.height else 3.35) * scale
+	local side = (if chase then chase.side else 2.6) * scale
+	local lookAhead = (if chase then chase.lookAhead else 8.4) * scale
+	local lookUp = (if chase then chase.lookHeight else 1.15) * scale
+	local focus = Vector3.new(snap.x + fx * lookAhead, snap.y + (snap.bob or 0) + lookUp, (snap.z or 0) + fz * lookAhead)
+	local origin = Vector3.new(
+		snap.x - fx * back + fz * side,
+		snap.y + height,
+		(snap.z or 0) - fz * back - fx * side
+	)
 	local cf = CFrame.lookAt(origin, focus)
 	local holeCenter = view.y + view.h * 0.5
 	local delta = 0.5 - holeCenter
-	local fov = cam.fov
+	local fov = if chase then chase.fov else 50
 	if snap.boosting then
 		fov += 3
 	elseif snap.slowing then
@@ -2847,11 +3846,23 @@ function RenderAdapter:_aimCamera(snap, view)
 	camera.CFrame = cf
 end
 
+function RenderAdapter:_burst(snap, kind: string)
+	if not self.burstPart or not self.emitter then
+		return
+	end
+	self.burstPart.CFrame = CFrame.new(snap.x, snap.y + 1.2, snap.z or 0)
+	self.emitter.Color = ColorSequence.new(if kind == "hurt" then Color3.fromRGB(255, 150, 140) else Color3.fromRGB(230, 245, 255))
+	self.emitter:Emit(if kind == "hurt" then 16 else 10)
+end
+
 function RenderAdapter:draw(snap, view)
 	local model = self:_showFrame(snap.frame)
 	self:_poseDino(snap, model)
 	self:_syncObstacles(snap)
-	self:_syncWorld(snap.x)
+	self:_syncWorld(snap)
+	if snap.cue == "hurt" or snap.cue == "land" then
+		self:_burst(snap, snap.cue)
+	end
 	self:_aimCamera(snap, view)
 end
 
@@ -2859,7 +3870,7 @@ return RenderAdapter
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">SettingsAdapter</string>
           <string name="Source"><![CDATA[-- Loads and saves the high score and the handheld UI prefs through server remotes.
@@ -2960,7 +3971,7 @@ return SettingsAdapter
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="29">
+  <Item class="Workspace" referent="32">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="Gravity">196.2</float>
