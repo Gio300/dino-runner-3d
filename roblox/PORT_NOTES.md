@@ -48,7 +48,7 @@ No third-party runner or camera package was copied in. A drop-in open-source run
 
 ## Native character
 
-Play spawns the player as the voxel T-rex (`StarterPlayer.StarterCharacter`). `Humanoid:Move` auto-runs, `Jump` / `JumpHeight` hops, and `HumanoidStateType` reports air and landing. The track beds and cacti are anchored `CanCollide` parts. Hits use `Touched` and `GetPartsInPart`. StarterPlayer movement stays `Scriptable` so the default thumbstick does not fight the auto-run. ContextActionService still maps jump, steer, duck and boost. Do not delete `Workspace.Assets`; Rojo is set to leave unknown Workspace children alone.
+Play spawns the player as the voxel T-rex (`StarterPlayer.StarterCharacter`). `Humanoid:Move` auto-runs, `Jump` / `JumpHeight` hops, and `HumanoidStateType` reports air and landing. The walkable floor is a server folder `Workspace.ServerLane` (invisible anchored parts, top at y = 0). The visible runway stays non-colliding art. Cacti are anchored `CanCollide` parts. If the root drops below y = -50 the server puts it back on the lane instead of counting a death. The chase camera is lifted clear of the start arch. Hits use `Touched` and `GetPartsInPart`. StarterPlayer movement stays `Scriptable` so the default thumbstick does not fight the auto-run. ContextActionService still maps jump, steer, duck and boost. Do not delete `Workspace.Assets`; Rojo is set to leave unknown Workspace children alone.
 
 ## Still needs work
 

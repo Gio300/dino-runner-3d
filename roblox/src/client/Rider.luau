@@ -253,9 +253,8 @@ function Rider:update(dt: number)
 			end
 		end
 	end
-	if root.Position.Y < -25 and sim.phase == "running" then
-		sim:fallOff()
-	end
+	-- A deep fall is corrected on the server (TrackFloor resets Y < -50 onto the lane).
+	-- Do not zero Humanoid health here; that was turning a missed floor into a death.
 	return snap
 end
 

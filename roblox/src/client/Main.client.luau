@@ -19,6 +19,7 @@ local SettingsAdapter = require(script.Parent:WaitForChild("SettingsAdapter"))
 local camera = workspace.CurrentCamera
 if camera then
 	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CameraSubject = nil
 	camera.FieldOfView = Config.camera.fov
 	camera.CFrame = CFrame.lookAt(
 		Vector3.new(Config.camera.back, Config.camera.up, Config.camera.side),
